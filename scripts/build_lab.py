@@ -200,10 +200,11 @@ def build_findings():
         ("", "reward: idling vs finishing the task", INK2, False, "idle > finish"),
         ("", "5 findings. none of them expected.", BRASS, True),
     ]
-    T = 13.0
+    T = 15.0
+    HOLD = 0.32    # the cycle opens on the finished terminal: frame 0 is never blank
     y0, dy, cw = 86, 30, 7.9
     body, defs = "", ""
-    t = 0.5
+    t = HOLD * T + 0.4
     for i, ln in enumerate(lines):
         prompt, text = ln[0], ln[1]
         value = ln[4] if len(ln) > 4 else ""
@@ -212,8 +213,11 @@ def build_findings():
         s, e = t / T, (t + typing) / T
         cid = f"l{i}"
         # base width is the full line: with animation off, every line shows
+        # full -> (hold) -> cleared -> typed in -> full. Starting full means a
+        # viewer that shows only the first frame still shows every line.
         defs += (f'<clipPath id="{cid}"><rect x="28" y="{y0 + i * dy - 16}" width="{full:.0f}" height="24">'
-                 f'<animate attributeName="width" values="0;0;{full:.0f};{full:.0f}" keyTimes="0;{s:.3f};{e:.3f};1" '
+                 f'<animate attributeName="width" values="{full:.0f};{full:.0f};0;0;{full:.0f};{full:.0f}" '
+                 f'keyTimes="0;{HOLD:.3f};{HOLD + 0.002:.3f};{s:.3f};{e:.3f};1" '
                  f'dur="{T}s" repeatCount="indefinite"/></rect></clipPath>')
         y = y0 + i * dy
         mark = '<tspan fill="#c9a45c">✓ </tspan>' if i == len(lines) - 1 else ("" if i == 0 else '<tspan fill="#6d695f">→ </tspan>')
