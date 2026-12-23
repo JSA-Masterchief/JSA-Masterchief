@@ -1,0 +1,47 @@
+<a href="https://jsa-masterchief.github.io/">
+  <img src="assets/header.svg" width="100%" alt="Jujhaar Singh Aidhen. I build AI systems, then measure where they break.">
+</a>
+
+<p align="center">
+  <a href="https://jsa-masterchief.github.io/"><img src="https://img.shields.io/badge/portfolio-jsa--masterchief.github.io-c9a45c?style=flat-square&labelColor=111114" alt="Portfolio"></a>
+  <a href="https://www.linkedin.com/in/jujhaar-singh-aidhen"><img src="https://img.shields.io/badge/linkedin-jujhaar--singh--aidhen-c9a45c?style=flat-square&labelColor=111114" alt="LinkedIn"></a>
+  <a href="mailto:jujhaarsa@gmail.com"><img src="https://img.shields.io/badge/email-jujhaarsa%40gmail.com-c9a45c?style=flat-square&labelColor=111114" alt="Email"></a>
+</p>
+
+Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled software end to end, and then tries to break it. Two industrial internships, two peer-reviewed papers, and a Visharad in tabla.
+
+### Results that argued back
+
+| | |
+|---|---|
+| **14% → 4%** | Retrieval made answers better, and collapsed the model's willingness to say *"I don't know"*. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
+| **100%** | The score of a 1-nearest-neighbour classifier, which cannot generalise, on the standard CWRU bearing protocol. The benchmark was measuring leakage. &nbsp;[bearing-shift](https://github.com/JSA-Masterchief/bearing-shift) |
+| **~70%** | Of requests hijacked by one poisoned document that all staff could read. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
+| **39% → 76%** | A camera-only robot policy, after finding a preprocessing bug that had flattened every image across seven training runs. |
+
+### Selected work
+
+| | |
+|---|---|
+| [**rag-abstain**](https://github.com/JSA-Masterchief/rag-abstain) | A RAG abstention benchmark, and an access-governed, injection-contained QA service with 70 tests. |
+| [**bearing-shift**](https://github.com/JSA-Masterchief/bearing-shift) | Bearing-fault diagnosis under domain shift, deployed with ONNX at 1.8 ms per window. |
+| [**ab-guard**](https://github.com/JSA-Masterchief/ab-guard) | How often A/B-test analysis lies, measured by simulating tests where the true effect is zero. |
+| [**ytdlp-gui**](https://github.com/JSA-Masterchief/ytdlp-gui) | A shipped desktop app: 6,400 lines, 528 tests, a self-updater that verifies against PyPI's SHA-256. |
+| [**DSA-Visualized**](https://jsa-masterchief.github.io/DSA-Visualized/) · [source](https://github.com/JSA-Masterchief/DSA-Visualized) | 242 algorithm problems, every animation frame printed by the C++ solution itself. |
+| [**vectr**](https://jsa-masterchief.github.io/vectr/) · [source](https://github.com/JSA-Masterchief/vectr) | A real-time flight tracker on live ADS-B data. |
+
+### Toolkit
+
+<img src="https://skillicons.dev/icons?i=python,pytorch,sklearn,fastapi,docker,githubactions,sqlite,linux,bash,cpp,c,js,git,qt,raspberrypi,arduino,cloudflare&perline=9&theme=dark" alt="Python, PyTorch, scikit-learn, FastAPI, Docker, GitHub Actions, SQLite, Linux, Bash, C++, C, JavaScript, Git, Qt, Raspberry Pi, Arduino, Cloudflare">
+
+### At a glance
+
+<img src="https://raw.githubusercontent.com/JSA-Masterchief/JSA-Masterchief/output/stats.svg" width="100%" alt="GitHub stats: contributions, repositories and languages">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JSA-Masterchief/JSA-Masterchief/output/snake-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/JSA-Masterchief/JSA-Masterchief/output/snake-light.svg">
+  <img alt="A snake eating my contribution graph" src="https://raw.githubusercontent.com/JSA-Masterchief/JSA-Masterchief/output/snake-dark.svg">
+</picture>
+
+<sub>The snake and the stats card are regenerated every 12 hours by this repository's own workflow.</sub>
