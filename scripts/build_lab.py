@@ -213,18 +213,24 @@ def build_findings():
         s, e = t / T, (t + typing) / T
         cid = f"l{i}"
         # base width is the full line: with animation off, every line shows
-        # full -> (hold) -> cleared -> typed in -> full. Starting full means a
-        # viewer that shows only the first frame still shows every line.
-        defs += (f'<clipPath id="{cid}"><rect x="28" y="{y0 + i * dy - 16}" width="{full:.0f}" height="24">'
-                 f'<animate attributeName="width" values="{full:.0f};{full:.0f};0;0;{full:.0f};{full:.0f}" '
-                 f'keyTimes="0;{HOLD:.3f};{HOLD + 0.002:.3f};{s:.3f};{e:.3f};1" '
-                 f'dur="{T}s" repeatCount="indefinite"/></rect></clipPath>')
+        # A cover in the terminal's own colour sits over the line and shrinks
+        # to the right to "type" it in. Not a clip-path: GitHub serves SVGs
+        # with a sandboxing CSP, and there an animated clip-path never
+        # revealed anything (the terminal showed empty on the live profile
+        # while rendering fine from a local file). Resting width is 0, so
+        # with animation off every line is visible; the cycle also opens on
+        # the finished output, holds, then clears and re-types.
+        kt = f"0;{HOLD:.3f};{HOLD + 0.002:.3f};{s:.3f};{e:.3f};1"
+        x0 = 28
+        covers = (f'<rect x="{x0}" y="{y0 + i * dy - 16}" width="0" height="24" fill="#0d0d10">'
+                  f'<animate attributeName="width" values="0;0;{full:.0f};{full:.0f};0;0" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/>'
+                  f'<animate attributeName="x" values="{x0};{x0};{x0};{x0};{x0 + full:.0f};{x0 + full:.0f}" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/></rect>')
         y = y0 + i * dy
         mark = '<tspan fill="#c9a45c">✓ </tspan>' if i == len(lines) - 1 else ("" if i == 0 else '<tspan fill="#6d695f">→ </tspan>')
         row = f'<text class="m" x="30" y="{y}" font-size="13" fill="{ln[2]}"><tspan fill="#c9a45c">{prompt}</tspan>{mark}{text}</text>'
         if value:
             row += f'<text class="m" x="{W - 30}" y="{y}" font-size="13" fill="{BRASS}" text-anchor="end">{value}</text>'
-        body += f'<g clip-path="url(#{cid})">{row}</g>'
+        body += row + covers
         t += typing + (0.5 if i == 0 else 0.25)
     cursor_y = y0 + (len(lines) - 1) * dy - 11
     body += f'<rect class="cur" x="{30 + (len(lines[-1][1]) + 2) * cw:.0f}" y="{cursor_y}" width="8" height="14" fill="{BRASS}"/>'
