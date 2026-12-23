@@ -23,6 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Stats first, on purpose: the snake action runs in a container as root,
+      # so if it created dist/ first this runner-user step could not write
+      # into it (PermissionError on the first run).
+      - name: Stats card
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/stats.py --user "${{ github.repository_owner }}" --out dist/stats.svg
+
+
       - name: Contribution snake
         uses: Platane/snk@v3
         with:
@@ -30,11 +39,6 @@ jobs:
           outputs: |
             dist/snake-dark.svg?palette=github-dark&color_snake=#ece7dd&color_dots=#16161b,#3b3020,#6b5530,#a07c3d,#c9a45c
             dist/snake-light.svg?color_snake=#09090b&color_dots=#ebe7de,#eadbb8,#d8bd84,#b8924d,#8a6a2f
-
-      - name: Stats card
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/stats.py --user "${{ github.repository_owner }}" --out dist/stats.svg
 
       - name: Publish to the output branch
         env:
