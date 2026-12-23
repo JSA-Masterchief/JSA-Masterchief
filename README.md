@@ -14,10 +14,10 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 
 | | |
 |---|---|
-| **14% → 4%** | Retrieval made answers better, and collapsed the model's willingness to say *"I don't know"*. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
+| **14%&nbsp;→&nbsp;4%** | Retrieval made answers better, and collapsed the model's willingness to say *"I don't know"*. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
 | **100%** | The score of a 1-nearest-neighbour classifier, which cannot generalise, on the standard CWRU bearing protocol. The benchmark was measuring leakage. &nbsp;[bearing-shift](https://github.com/JSA-Masterchief/bearing-shift) |
 | **~70%** | Of requests hijacked by one poisoned document that all staff could read. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
-| **39% → 76%** | A camera-only robot policy, after finding a preprocessing bug that had flattened every image across seven training runs. |
+| **39%&nbsp;→&nbsp;76%** | A camera-only robot policy, after finding a preprocessing bug that had flattened every image across seven training runs. |
 
 ### Selected work
 
