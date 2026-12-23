@@ -10,14 +10,16 @@
 
 Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled software end to end, and then tries to break it. Two industrial internships, two peer-reviewed papers, and a Visharad in tabla.
 
-### Results that argued back
+### In motion
 
-| | |
-|---|---|
-| **14%&nbsp;→&nbsp;4%** | Retrieval made answers better, and collapsed the model's willingness to say *"I don't know"*. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
-| **100%** | The score of a 1-nearest-neighbour classifier, which cannot generalise, on the standard CWRU bearing protocol. The benchmark was measuring leakage. &nbsp;[bearing-shift](https://github.com/JSA-Masterchief/bearing-shift) |
-| **~70%** | Of requests hijacked by one poisoned document that all staff could read. &nbsp;[rag-abstain](https://github.com/JSA-Masterchief/rag-abstain) |
-| **39%&nbsp;→&nbsp;76%** | A camera-only robot policy, after finding a preprocessing bug that had flattened every image across seven training runs. |
+<p align="center">
+  <img src="assets/lab-arm.svg" width="49%" alt="A robot arm restacking three blocks: an illustration of the sequential pick-and-place task my Isaac Lab policies learned, reaching 48 of 48 in simulation.">
+  <img src="assets/lab-findings.svg" width="49%" alt="Findings: abstention fell from 14% to 4% with retrieval; 1-NN scored 100% on the standard CWRU protocol, exposing leakage; one poisoned document hijacked about 70% of requests; a camera-only policy rose from 39% to 76% after a bug fix; an RL reward paid more for idling than finishing.">
+</p>
+<p align="center">
+  <img src="assets/lab-signal.svg" width="49%" alt="An oscilloscope trace of a simulated bearing fault and its spectrum.">
+  <img src="assets/lab-beat.svg" width="49%" alt="A Teentaal cycle: sixteen beats, struck in turn.">
+</p>
 
 ### Selected work
 
