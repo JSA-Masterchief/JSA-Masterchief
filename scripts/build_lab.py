@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the four animated "In motion" cards for the profile README.
 
-    assets/lab-arm.svg       a robot arm restacking blocks (pick and place)
+    assets/lab-robot.svg     a quadruped robot trotting, legs solved with IK
     assets/lab-findings.svg  a terminal that types out the findings
     assets/lab-signal.svg    an oscilloscope trace and its spectrum
     assets/lab-beat.svg      a live Teentaal cycle
@@ -11,8 +11,8 @@ Rules every card follows:
     show SVGs without running them, so the base attribute values are always
     a sensible still frame, and nothing starts at opacity 0.
   - Animation is plain SVG (SMIL) and CSS: no script, works in an <img>.
-  - The arm's motion is real inverse kinematics, sampled densely, so the
-    joints and the carried block stay together instead of drifting apart.
+  - The robot's legs are real inverse kinematics, and stance feet move at
+    exactly the ground's speed, so they plant instead of sliding.
 
     python scripts/build_lab.py
 """
@@ -64,148 +64,129 @@ def smooth(t):
     return t * t * (3 - 2 * t)
 
 
-# ===================================================================== arm
-def build_arm():
-    S = (300.0, 236.0)                 # shoulder
-    L1, L2, G = 112.0, 100.0, 24.0     # upper arm, forearm, wrist-to-fingertip
-    TABLE, B = 292.0, 28.0             # table top, block size
-    LX, RX = 150.0, 450.0              # the two stack positions
-    SAFE = 120.0                       # wrist height while travelling
-    FPS = 20
+# ================================================================== robot
+def build_robot():
+    """A quadruped trotting: diagonal leg pairs, every leg solved with
+    two-link inverse kinematics. In stance a foot moves backward at exactly
+    the ground's scroll speed, so feet plant instead of sliding."""
+    T = 1.1                      # one gait cycle, seconds
+    N = 44                       # samples per cycle
+    GROUND = 262.0
+    L1, L2 = 58.0, 60.0          # thigh, shin
+    STRIDE = 58.0                # foot travel relative to the hip during stance
+    DUTY = 0.6                   # fraction of the cycle a foot is on the ground
+    LIFT = 20.0
+    BODY = (300.0, 140.0)         # high enough that the legs stand tall, not crouch
+    HIPS = {"FR": (66, 18), "FL": (60, 16), "RR": (-66, 18), "RL": (-60, 16)}
+    PHASE = {"FR": 0.0, "RL": 0.0, "FL": 0.5, "RR": 0.5}       # trot: diagonals together
+    D = STRIDE / DUTY                                            # ground moved per cycle
 
-    def ik(wx, wy):
-        """Wrist position -> (shoulder, elbow, wrist) angles in degrees,
-        clockwise from straight up, elbow-up solution, gripper pointing down."""
-        dx, dy = wx - S[0], wy - S[1]
+    def foot_rel(ph):
+        ph %= 1.0
+        if ph < DUTY:                                            # stance: push back, flat
+            u = ph / DUTY
+            return STRIDE / 2 - STRIDE * u, 0.0
+        u = (ph - DUTY) / (1 - DUTY)                             # swing: arc forward
+        s = u * u * (3 - 2 * u)
+        return -STRIDE / 2 + STRIDE * s, -LIFT * math.sin(math.pi * u)
+
+    def ik(dx, dy):
+        """Hip-relative target -> (thigh, knee) in degrees; links drawn
+        pointing down, SVG-clockwise angles; knee bent backward."""
         d = min(math.hypot(dx, dy), L1 + L2 - 1e-6)
         c = (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2)
+        alpha = math.atan2(-dx, dy)
         best = None
         for sgn in (1, -1):
-            e = sgn * math.acos(max(-1.0, min(1.0, c)))
-            alpha = math.atan2(dx, -dy)
-            th1 = alpha - math.atan2(L2 * math.sin(e), L1 + L2 * math.cos(e))
-            ex, ey = S[0] + L1 * math.sin(th1), S[1] - L1 * math.cos(th1)
-            if best is None or ey < best[0]:            # keep the elbow high
-                best = (ey, th1, e)
-        _, th1, e = best
-        s_deg, e_deg = math.degrees(th1), math.degrees(e)
-        # check: forward kinematics lands on the requested wrist point
-        fx = S[0] + L1 * math.sin(th1) + L2 * math.sin(th1 + e)
-        fy = S[1] - L1 * math.cos(th1) - L2 * math.cos(th1 + e)
-        assert abs(fx - wx) < 0.5 and abs(fy - wy) < 0.5, (wx, wy, fx, fy)
-        return s_deg, e_deg, 180.0 - s_deg - e_deg
+            k = sgn * math.acos(max(-1.0, min(1.0, c)))
+            th = alpha - math.atan2(L2 * math.sin(k), L1 + L2 * math.cos(k))
+            kx = -L1 * math.sin(th)
+            if best is None or kx < best[0]:                    # knee to the rear
+                best = (kx, th, k)
+        _, th, k = best
+        fx = -L1 * math.sin(th) - L2 * math.sin(th + k)
+        fy = L1 * math.cos(th) + L2 * math.cos(th + k)
+        assert abs(fx - dx) < 0.5 and abs(fy - dy) < 0.5, (dx, dy, fx, fy)
+        return math.degrees(th), math.degrees(k)
 
-    def block_cy(level):
-        return TABLE - B / 2 - B * level
+    bob, pitch = [], []
+    legs = {k: ([], []) for k in HIPS}
+    for i in range(N + 1):
+        ph = i / N
+        b = 2.6 * math.cos(4 * math.pi * ph)                     # dips twice per cycle
+        p = 0.9 * math.sin(2 * math.pi * ph)
+        bob.append(b); pitch.append(p)
+        for k, (hx, hy) in HIPS.items():
+            # hip in world space, with the body's bob and pitch applied
+            r = math.radians(p)
+            wx = BODY[0] + hx * math.cos(r) - hy * math.sin(r)
+            wy = BODY[1] + b + hx * math.sin(r) + hy * math.cos(r)
+            fx, fy = foot_rel(ph + PHASE[k])
+            th, kn = ik(fx, (GROUND - 5) + fy - wy)
+            legs[k][0].append(th - p)                            # thigh is drawn inside the pitched body
+            legs[k][1].append(kn)
 
-    # blocks: A bottom, B, C top, all on the left stack
-    stacks = {"L": ["A", "B", "C"], "R": []}
-    pos = {k: (LX, block_cy(i)) for i, k in enumerate(stacks["L"])}
-    moves = [("L", "R")] * 3 + [("R", "L")] * 3   # restack right, then back: loops seamlessly
+    def vals(seq):
+        return ";".join(f"{v:.1f}" for v in seq)
 
-    segs = []          # (duration, wrist_from, wrist_to, grip_from, grip_to, carried, place_info)
-    wrist = (300.0, SAFE)
-    OPEN, SHUT = 22.0, 15.5
-    for src, dst in moves:
-        sx = LX if src == "L" else RX
-        dx_ = LX if dst == "L" else RX
-        blk = stacks[src][-1]
-        pick_y = block_cy(len(stacks[src]) - 1) - G
-        place_y = block_cy(len(stacks[dst])) - G
-        segs.append((0.55, wrist, (sx, SAFE), OPEN, OPEN, None))
-        segs.append((0.30, (sx, SAFE), (sx, pick_y), OPEN, OPEN, None))
-        segs.append((0.16, (sx, pick_y), (sx, pick_y), OPEN, SHUT, None))
-        segs.append((0.30, (sx, pick_y), (sx, SAFE), SHUT, SHUT, blk))
-        segs.append((0.60, (sx, SAFE), (dx_, SAFE), SHUT, SHUT, blk))
-        segs.append((0.30, (dx_, SAFE), (dx_, place_y), SHUT, SHUT, blk))
-        segs.append((0.16, (dx_, place_y), (dx_, place_y), SHUT, OPEN, ("place", blk, dx_, block_cy(len(stacks[dst])))))
-        segs.append((0.30, (dx_, place_y), (dx_, SAFE), OPEN, OPEN, None))
-        stacks[dst].append(stacks[src].pop())
-        wrist = (dx_, SAFE)
-    segs.append((0.45, wrist, (300.0, SAFE), OPEN, OPEN, None))      # back to centre, then loop
-    total = sum(s[0] for s in segs)
+    cm = f'dur="{T}s" repeatCount="indefinite"'
 
-    # sample the whole loop
-    n = int(total * FPS)
-    sh, el, wr, grip = [], [], [], []
-    bpos = {k: [] for k in "ABC"}
-    cur = {k: (LX, block_cy(i)) for i, k in enumerate("ABC")}
-    seg_i, seg_t0 = 0, 0.0
-    for i in range(n + 1):
-        t = min(total, i / FPS)
-        while seg_i < len(segs) - 1 and t > seg_t0 + segs[seg_i][0]:
-            done = segs[seg_i]
-            if isinstance(done[5], tuple):          # a placement just finished
-                _, blk, x, cy = done[5]
-                cur[blk] = (x, cy)
-            seg_t0 += done[0]
-            seg_i += 1
-        dur, wf, wt, gf, gt, carry = segs[seg_i]
-        u = smooth(max(0.0, min(1.0, (t - seg_t0) / dur)))
-        wx, wy = wf[0] + (wt[0] - wf[0]) * u, wf[1] + (wt[1] - wf[1]) * u
-        s_, e_, w_ = ik(wx, wy)
-        sh.append(s_); el.append(e_); wr.append(w_)
-        grip.append(gf + (gt - gf) * u)
-        carried = carry if isinstance(carry, str) else (carry[1] if isinstance(carry, tuple) else None)
-        for k in "ABC":
-            if k == carried:
-                cur[k] = (wx, wy + G)
-            bpos[k].append(cur[k])
+    def leg(k, near):
+        hx, hy = HIPS[k]
+        th, kn = legs[k]
+        stroke = BRASS if near else "#6b5530"
+        fill = "#16161b" if near else "#0f0f12"
+        return f'''<g transform="translate({hx},{hy})"><g transform="rotate({th[0]:.1f})">
+          <animateTransform attributeName="transform" type="rotate" values="{vals(th)}" {cm}/>
+          <rect x="-7" y="-6" width="14" height="{L1 + 12}" rx="7" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>
+          <g transform="translate(0,{L1})"><g transform="rotate({kn[0]:.1f})">
+            <animateTransform attributeName="transform" type="rotate" values="{vals(kn)}" {cm}/>
+            <rect x="-5" y="-4" width="10" height="{L2 + 6}" rx="5" fill="{fill}" stroke="{stroke}" stroke-width="1.4"/>
+            <circle cy="{L2}" r="6" fill="{stroke}" fill-opacity="{1 if near else .6}"/>
+          </g><circle r="6" fill="{BG}" stroke="{stroke}" stroke-width="1.5"/></g>
+        </g><circle r="8" fill="{BG}" stroke="{stroke}" stroke-width="1.6"/></g>'''
 
-    def vals(seq, f="{:.1f}"):
-        return ";".join(f.format(v) for v in seq)
+    # the ground scrolls one cycle's worth of distance per cycle, so it loops
+    ticks = "".join(f'<line x1="{x:.1f}" y1="{GROUND + 6}" x2="{x - 10:.1f}" y2="{GROUND + 20}"/>' for x in [i * D / 4 for i in range(-2, int((W + 3 * D) / (D / 4)))])
+    rocks = "".join(f'<rect x="{x:.1f}" y="{GROUND - h:.1f}" width="{w}" height="{h}" rx="3" fill="#141418" stroke="{INK}" stroke-opacity=".22"/>'
+                    for x, w, h in [(70, 18, 9), (70 + 3.4 * D, 26, 12), (70 + 6.1 * D, 14, 7), (70 + 8.7 * D, 22, 10)])
+    span = 11 * D
+    ground = f'''<g><animateTransform attributeName="transform" type="translate" values="0,0;{-D:.2f},0" {cm}/>
+      <g stroke="{INK}" stroke-opacity=".09">{ticks}</g></g>
+    <g><animateTransform attributeName="transform" type="translate" values="0,0;{-span:.1f},0" dur="{T * 11}s" repeatCount="indefinite"/>
+      {rocks}<g transform="translate({span:.1f},0)">{rocks}</g></g>'''
 
-    dur = f"{total:.2f}s"
-    common = f'dur="{dur}" repeatCount="indefinite" calcMode="linear"'
+    lidar = f'''<g transform="translate(96,-6)">
+        <defs><linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="{BRASS}" stop-opacity=".45"/><stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></linearGradient></defs>
+        <g><animateTransform attributeName="transform" type="rotate" values="-6;14;-6" dur="2.6s" repeatCount="indefinite"/>
+          <path d="M0,0 L230,-34 L230,34 Z" fill="url(#beam)"/>
+          <line x1="0" y1="0" x2="220" y2="0" stroke="{BRASS}" stroke-opacity=".5" stroke-dasharray="2 6"/></g>
+        <circle r="7" fill="{BG}" stroke="{BRASS}" stroke-width="1.6"/><circle class="eye" r="3.2" fill="{BRASS}"/></g>'''
 
-    blocks = ""
-    for idx, k in enumerate("ABC"):
-        x0, y0 = bpos[k][0]
-        tr = ";".join(f"{x - B / 2:.1f},{y - B / 2:.1f}" for x, y in bpos[k])
-        blocks += (f'<g transform="translate({x0 - B / 2:.1f},{y0 - B / 2:.1f})">'
-                   f'<animateTransform attributeName="transform" type="translate" values="{tr}" {common}/>'
-                   f'<rect width="{B}" height="{B}" rx="4" fill="{TONES[idx]}" fill-opacity=".16" stroke="{TONES[idx]}" stroke-width="1.4"/>'
-                   f'<text class="m" x="{B / 2}" y="{B / 2 + 4}" font-size="11" fill="{TONES[idx]}" text-anchor="middle">{k}</text></g>')
-
-    g0 = grip[0]
-    fingers = (f'<rect x="{-g0:.1f}" y="0" width="5" height="{G + 6}" rx="2" fill="{INK}" fill-opacity=".9">'
-               f'<animate attributeName="x" values="{vals([-g for g in grip])}" {common}/></rect>'
-               f'<rect x="{g0 - 5:.1f}" y="0" width="5" height="{G + 6}" rx="2" fill="{INK}" fill-opacity=".9">'
-               f'<animate attributeName="x" values="{vals([g - 5 for g in grip])}" {common}/></rect>')
-
-    link = 'rx="9" fill="#141418" stroke="{c}" stroke-width="1.6"'
-    arm = f'''
-  <line x1="40" y1="{TABLE}" x2="{W - 40}" y2="{TABLE}" stroke="{INK}" stroke-opacity=".14"/>
-  <g stroke="{INK}" stroke-opacity=".06">{"".join(f'<line x1="{x}" y1="{TABLE + 4}" x2="{x - 8}" y2="{TABLE + 14}"/>' for x in range(60, W - 40, 14))}</g>
-  {blocks}
-  <rect x="{S[0] - 26}" y="{S[1] + 14}" width="52" height="{TABLE - S[1] - 14}" rx="6" fill="#141418" stroke="{INK}" stroke-opacity=".25"/>
-  <g transform="translate({S[0]},{S[1]})">
-    <g transform="rotate({sh[0]:.1f})">
-      <animateTransform attributeName="transform" type="rotate" values="{vals(sh)}" {common}/>
-      <rect x="-9" y="{-L1 - 9}" width="18" height="{L1 + 18}" {link.format(c=BRASS)}/>
-      <g transform="translate(0,{-L1})">
-        <g transform="rotate({el[0]:.1f})">
-          <animateTransform attributeName="transform" type="rotate" values="{vals(el)}" {common}/>
-          <rect x="-7" y="{-L2 - 7}" width="14" height="{L2 + 14}" {link.format(c=BRASS)}/>
-          <g transform="translate(0,{-L2})">
-            <g transform="rotate({wr[0]:.1f})">
-              <animateTransform attributeName="transform" type="rotate" values="{vals(wr)}" {common}/>
-              <g transform="rotate(180)">
-                <rect x="-26" y="-6" width="52" height="8" rx="3" fill="{INK}" fill-opacity=".9"/>
-                <g transform="translate(0,2)">{fingers}</g>
-              </g>
-              <circle r="6" fill="{BG}" stroke="{BRASS}" stroke-width="1.6"/>
-            </g>
-          </g>
-          <circle r="8" fill="{BG}" stroke="{BRASS}" stroke-width="1.6"/>
-        </g>
-      </g>
-      <circle r="11" fill="{BG}" stroke="{BRASS}" stroke-width="1.8"/><circle r="3" fill="{BRASS}"/>
+    body = f'''
+  <line x1="0" y1="{GROUND}" x2="{W}" y2="{GROUND}" stroke="{INK}" stroke-opacity=".18"/>
+  {ground}
+  <ellipse cx="{BODY[0]}" cy="{GROUND + 3}" rx="120" ry="5" fill="#000" fill-opacity=".5"/>
+  <g transform="translate({BODY[0]},{BODY[1] + bob[0]:.1f})">
+    <animateTransform attributeName="transform" type="translate" values="{";".join(f"{BODY[0]},{BODY[1] + b:.1f}" for b in bob)}" {cm}/>
+    <g transform="rotate({pitch[0]:.1f})">
+      <animateTransform attributeName="transform" type="rotate" values="{vals(pitch)}" {cm}/>
+      {leg("FL", False)}{leg("RL", False)}
+      <rect x="-92" y="-26" width="184" height="46" rx="16" fill="#141418" stroke="{BRASS}" stroke-width="1.7"/>
+      <rect x="-70" y="-17" width="104" height="10" rx="5" fill="{BRASS}" fill-opacity=".12"/>
+      <text class="m" x="-60" y="10" font-size="9" letter-spacing="2" fill="{INK3}">JSA-01</text>
+      <path d="M84,-22 q22,2 26,16 q2,12 -14,16 l-12,0 Z" fill="#141418" stroke="{BRASS}" stroke-width="1.6"/>
+      {lidar}
+      {leg("FR", True)}{leg("RR", True)}
     </g>
-  </g>'''
-    write("lab-arm.svg", card("THE ARM · ISAAC LAB", "pick, place, repeat.",
-                              "illustration · my Isaac Lab policies reached 48/48 sequential tasks", arm))
-    print(f"    arm loop {total:.1f}s, {n + 1} IK samples")
+  </g>
+  <g class="m" font-size="9.5" letter-spacing="1.2" fill="{INK3}">
+    <text x="30" y="76">GAIT  TROT</text><text x="30" y="92">FREQ  {1 / T:.2f} HZ</text>
+    <text x="30" y="108">LIDAR <tspan fill="{BRASS}">● SCANNING</tspan></text></g>'''
+    write("lab-robot.svg", card("THE ROBOT · LEGGED LOCOMOTION", "walk before you run.",
+                                "illustration · inverse-kinematics trot · my RL: PPO over 1,024 parallel envs",
+                                body, "@keyframes glow { 50% { opacity: .35; } } .eye { animation: glow 1.4s ease-in-out infinite; }"))
+    print(f"    {N + 1} IK samples per leg, all checked against forward kinematics")
 
 
 # ================================================================ findings
@@ -341,7 +322,7 @@ def build_beat():
 
 
 if __name__ == "__main__":
-    build_arm()
+    build_robot()
     build_findings()
     build_signal()
     build_beat()

@@ -13,7 +13,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 ### In motion
 
 <p align="center">
-  <img src="assets/lab-arm.svg" width="49%" alt="A robot arm restacking three blocks: an illustration of the sequential pick-and-place task my Isaac Lab policies learned, reaching 48 of 48 in simulation.">
+  <img src="assets/lab-robot.svg" width="49%" alt="A quadruped robot trotting with its LIDAR scanning ahead, every leg solved with inverse kinematics. Illustration; my reinforcement-learning work trained PPO policies across 1,024 parallel environments in Isaac Lab.">
   <img src="assets/lab-findings.svg" width="49%" alt="Findings: abstention fell from 14% to 4% with retrieval; 1-NN scored 100% on the standard CWRU protocol, exposing leakage; one poisoned document hijacked about 70% of requests; a camera-only policy rose from 39% to 76% after a bug fix; an RL reward paid more for idling than finishing.">
 </p>
 <p align="center">
