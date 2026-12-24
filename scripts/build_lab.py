@@ -7,6 +7,8 @@
     assets/lab-beat.svg      a live Teentaal cycle
     assets/lab-nyx.svg       Nyx, my voice assistant, at work (square)
     assets/lab-iot.svg       IoT Visualized: boards turning and swiping past (square)
+    assets/lab-vectr.svg     vectr: live flights over a radar map (square)
+    assets/lab-dsa.svg       DSA Visualized: sorting, traversal and search swiping past (square)
 
 Rules every card follows:
   - Readable with animation off. Some viewers (GitHub mobile, link previews)
@@ -592,9 +594,374 @@ def build_iot():
     write("lab-iot.svg", card("IOT VISUALIZED · 25 PARTS", "every pin, in 3D.",
                               "models built in Blender from datasheets", body, css, W=SQ, H=SQ))
 
+def swipe_tracks(n_slots, S, SW=.55, DX=300, STEP=.05):
+    """translate/opacity value lists for slot i of n, sampled every STEP over T = n*S."""
+    T = S * n_slots
+    N = int(round(T / STEP))
+
+    def ease(u):
+        return smooth(min(max(u, 0.0), 1.0))
+
+    def at(i, tt):
+        d = (tt - i * S) % T
+        if d < SW:
+            u = ease(d / SW)
+            return DX * (1 - u), u
+        if d < S:
+            return 0.0, 1.0
+        if d < S + SW:
+            u = ease((d - S) / SW)
+            return -DX * u, 1 - u
+        return DX, 0.0
+    out = []
+    for i in range(n_slots):
+        xs, ops = [], []
+        for n in range(N + 1):
+            x, o = at(i, n * STEP)
+            xs.append(f"{x:.1f} 0")
+            ops.append(f"{o:.2f}")
+        out.append((f'<animateTransform attributeName="transform" type="translate" values="{";".join(xs)}" dur="{T}s" repeatCount="indefinite"/>'
+                    f'<animate attributeName="opacity" values="{";".join(ops)}" dur="{T}s" repeatCount="indefinite"/>'))
+    return out, T
+
+
+def pager(n, S, T, cx, y, STEP=.05):
+    s = ""
+    N = int(round(T / STEP))
+    for i in range(n):
+        x0 = cx - (n - 1) * 13 + i * 26
+        wv, xv, ov = [], [], []
+        for k in range(N + 1):
+            on = (k * STEP - i * S) % T < S
+            wv.append("22" if on else "7")
+            xv.append(f"{x0 - 7.5:.1f}" if on else f"{x0:.1f}")
+            ov.append("1" if on else ".35")
+        s += (f'  <rect x="{x0 - 7.5 if i == 0 else x0:.1f}" y="{y}" width="{22 if i == 0 else 7}" height="7" rx="3.5" fill="{BRASS}" opacity="{1 if i == 0 else .35}">'
+              f'<animate attributeName="width" values="{";".join(wv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+              f'<animate attributeName="x" values="{";".join(xv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+              f'<animate attributeName="opacity" values="{";".join(ov)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>\n')
+    return s
+
+
+def stat_row(stats, y=500):
+    s = ""
+    bw = (SQ - 60 - 3 * 8) / 4
+    for i, (n, lbl) in enumerate(stats):
+        x = 30 + i * (bw + 8)
+        s += (f'  <rect x="{x:.0f}" y="{y}" width="{bw:.0f}" height="50" rx="8" fill="#0d0d10" stroke="{INK}" stroke-opacity=".06"/>\n'
+              f'  <text class="m" x="{x + 12:.0f}" y="{y + 24}" font-size="17" fill="{BRASS}">{n}</text>\n'
+              f'  <text class="m" x="{x + 12:.0f}" y="{y + 40}" font-size="9.5" fill="{INK3}">{lbl}</text>\n')
+    return s
+
+
+# ================================================================== vectr
+def build_vectr():
+    """vectr: a live map of Indian airspace. A radar sweep turns, planes fly
+    between real airports drawing their trails, and the search bar types a
+    boarding-pass flight number (AI865), resolves it to the ADS-B callsign
+    (AIC865) and follows that flight from Mumbai to Delhi while its telemetry
+    ticks through climb, cruise and descent. An illustration of the app; the
+    real one reads live OpenSky data."""
+    T = 12.0
+    MX0, MX1, MY0, MY1 = 44, 372, 112, 384          # map area
+    def P(lat, lon):
+        return MX0 + (lon - 68) / 22 * (MX1 - MX0), MY0 + (30 - lat) / 22 * (MY1 - MY0)
+    AP = {"DEL": (28.56, 77.10), "BOM": (19.09, 72.87), "PNQ": (18.58, 73.92), "BLR": (13.20, 77.71),
+          "MAA": (12.99, 80.17), "HYD": (17.24, 78.43), "CCU": (22.65, 88.45), "GOI": (15.38, 73.83),
+          "AMD": (23.07, 72.63), "JAI": (26.82, 75.81), "LKO": (26.76, 80.88), "COK": (10.15, 76.40)}
+    body = (f'<defs><clipPath id="map"><rect x="30" y="60" width="356" height="332" rx="10"/></clipPath>'
+            f'<radialGradient id="vglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{BRASS}" stop-opacity=".12"/>'
+            f'<stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></radialGradient>'
+            f'<linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{BRASS}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{BRASS}" stop-opacity=".28"/></linearGradient></defs>\n')
+    body += f'  <rect x="30" y="60" width="356" height="332" rx="10" fill="#0b0b0e" stroke="{INK}" stroke-opacity=".07"/>\n'
+    body += '  <g clip-path="url(#map)">\n'
+    body += f'  <ellipse cx="{(MX0 + MX1) / 2}" cy="{(MY0 + MY1) / 2}" rx="210" ry="190" fill="url(#vglow)"/>\n'
+    for lon in range(68, 92, 4):                      # graticule
+        x, _ = P(0, lon)
+        body += f'  <line x1="{x:.1f}" y1="{MY0 - 40}" x2="{x:.1f}" y2="{MY1 + 10}" stroke="{INK}" stroke-opacity=".05"/>\n'
+    for lat in range(8, 32, 4):
+        _, y = P(lat, 0)
+        body += f'  <line x1="20" y1="{y:.1f}" x2="390" y2="{y:.1f}" stroke="{INK}" stroke-opacity=".05"/>\n'
+        body += f'  <text class="m" x="36" y="{y - 3:.1f}" font-size="7.5" fill="{INK3}" opacity=".7">{lat}°N</text>\n'
+    RCX, RCY = P(19.09, 72.87)                         # radar centred on Mumbai
+    for r in (40, 80, 120, 160):
+        body += f'  <circle cx="{RCX:.1f}" cy="{RCY:.1f}" r="{r}" fill="none" stroke="{BRASS}" stroke-opacity=".12" stroke-dasharray="2 5"/>\n'
+    wedge = (f'M{RCX:.1f} {RCY:.1f} L{RCX + 200:.1f} {RCY:.1f} '
+             f'A200 200 0 0 0 {RCX + 200 * math.cos(math.radians(-38)):.1f} {RCY + 200 * math.sin(math.radians(-38)):.1f} Z')
+    body += (f'  <g class="sweep"><path d="{wedge}" fill="url(#sweep)"/>'
+             f'<line x1="{RCX:.1f}" y1="{RCY:.1f}" x2="{RCX + 200:.1f}" y2="{RCY:.1f}" stroke="{BRASS}" stroke-opacity=".55"/></g>\n')
+    for code, (lat, lon) in AP.items():
+        x, y = P(lat, lon)
+        body += (f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="2.4" fill="{INK2}"/>'
+                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="none" stroke="{INK2}" stroke-opacity=".3"/>'
+                 f'<text class="m" x="{x + 7:.1f}" y="{y + 3:.1f}" font-size="8.5" fill="{INK2}">{code}</text>\n')
+    PLANE = "M9 0 L-4 -1.6 L-7 -7.5 L-9 -7.5 L-7.5 -1.6 L-11.5 -1.4 L-13.5 -4 L-15 -4 L-14 0 L-15 4 L-13.5 4 L-11.5 1.4 L-7.5 1.6 L-9 7.5 L-7 7.5 L-4 1.6 Z"
+
+    def route(a, b, bend):
+        x0, y0 = P(*AP[a]); x1, y1 = P(*AP[b])
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy)
+        cx, cy = mx - dy / L * bend, my + dx / L * bend
+        return f"M{x0:.1f} {y0:.1f} Q{cx:.1f} {cy:.1f} {x1:.1f} {y1:.1f}"
+    traffic = [("BLR", "CCU", 22, 15, 0), ("MAA", "AMD", -18, 13, -4), ("HYD", "JAI", 15, 16, -9),
+               ("CCU", "COK", -20, 17, -3), ("GOI", "LKO", 16, 14, -7), ("DEL", "MAA", 14, 18, -12)]
+    for i, (a, b, bend, dur, beg) in enumerate(traffic):
+        d = route(a, b, bend)
+        body += (f'  <path d="{d}" fill="none" stroke="{INK}" stroke-opacity=".07" stroke-dasharray="2 4"/>'
+                 f'<path d="{d}" pathLength="1000" fill="none" stroke="{BRASS}" stroke-opacity=".35" stroke-width="1.1" stroke-dasharray="1000 1000" stroke-dashoffset="400">'
+                 f'<animate attributeName="stroke-dashoffset" values="1000;0" dur="{dur}s" begin="{beg}s" repeatCount="indefinite"/></path>'
+                 f'<path d="{PLANE}" fill="{INK2}" transform="scale(.8)"><animateMotion path="{d}" dur="{dur}s" begin="{beg}s" rotate="auto" repeatCount="indefinite"/></path>\n')
+    # the followed flight: BOM -> DEL
+    d = route("BOM", "DEL", 26)
+    body += (f'  <path d="{d}" fill="none" stroke="{BRASS}" stroke-opacity=".25" stroke-dasharray="3 4"/>'
+             f'<path d="{d}" pathLength="1000" fill="none" stroke="{BRASS}" stroke-width="2" stroke-dasharray="1000 1000" stroke-dashoffset="450">'
+             f'<animate attributeName="stroke-dashoffset" values="1000;0" dur="{T}s" repeatCount="indefinite"/></path>\n'
+             f'  <g><animateMotion path="{d}" dur="{T}s" rotate="auto" repeatCount="indefinite"/>'
+             f'<circle r="13" fill="{BRASS}" opacity=".18"><animate attributeName="r" values="9;17;9" dur="1.6s" repeatCount="indefinite"/></circle>'
+             f'<path d="{PLANE}" fill="{BRASS}" transform="scale(1.15)"/></g>\n'
+             f'  <g><animateMotion path="{d}" dur="{T}s" repeatCount="indefinite"/>'
+             f'<rect x="12" y="-24" width="62" height="16" rx="3" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".6"/>'
+             f'<text class="m" x="43" y="-13" font-size="9" fill="{BRASS}" text-anchor="middle">AIC865</text></g>\n')
+    body += '  </g>\n'
+    # search bar: types the boarding-pass number, then resolves it
+    body += (f'  <rect x="44" y="72" width="328" height="28" rx="6" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".45"/>\n'
+             f'  <text class="m" x="56" y="90" font-size="12" fill="{INK}"><tspan fill="{BRASS}">› </tspan>AI865</text>\n'
+             f'  <rect x="68" y="78" width="0" height="17" fill="#0d0d10">'
+             f'<animate attributeName="width" values="46;46;0;0" keyTimes="0;.04;.14;1" dur="{T}s" repeatCount="indefinite"/>'
+             f'<animate attributeName="x" values="68;68;114;114" keyTimes="0;.04;.14;1" dur="{T}s" repeatCount="indefinite"/></rect>\n'
+             f'  <text class="m" x="360" y="90" font-size="10.5" fill="{INK2}" text-anchor="end">IATA → ICAO  <tspan fill="{BRASS}">AIC865</tspan>'
+             f'<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.15;.2;1" dur="{T}s" repeatCount="indefinite"/></text>\n')
+    # telemetry panel, ticking with the flight
+    X0 = 398
+    body += (f'  <rect x="{X0}" y="60" width="172" height="332" rx="10" fill="#0d0d10" stroke="{INK}" stroke-opacity=".07"/>\n'
+             f'  <text class="m" x="{X0 + 14}" y="84" font-size="9.5" letter-spacing="1.8" fill="{INK3}">TRACKING</text>\n'
+             f'  <text class="t" x="{X0 + 14}" y="112" font-size="26" fill="{BRASS}">AIC865</text>\n'
+             f'  <text class="m" x="{X0 + 14}" y="132" font-size="11" fill="{INK}">BOM <tspan fill="{BRASS}">→</tspan> DEL</text>\n')
+    states = [  # (from u, ALT, GS, HDG, VS, phase)
+        (0.00, "4,200 ft", "250 kt", "021°", "+2,400", "climbing out of Mumbai"),
+        (0.16, "18,500 ft", "380 kt", "024°", "+1,900", "climbing, gaining speed"),
+        (0.32, "FL350", "478 kt", "027°", "0", "cruising, steady"),
+        (0.58, "FL350", "482 kt", "026°", "0", "cruising, about 300 km out"),
+        (0.76, "21,000 ft", "390 kt", "031°", "-1,800", "descending toward Delhi"),
+        (0.90, "6,500 ft", "240 kt", "282°", "-900", "on approach, likely DEL"),
+    ]
+    rows = [("ALT", 1), ("GS", 2), ("HDG", 3), ("V/S", 4)]
+    for j, (lbl, _) in enumerate(rows):
+        body += f'  <text class="m" x="{X0 + 14}" y="{168 + j * 30}" font-size="9" letter-spacing="1.4" fill="{INK3}">{lbl}</text>\n'
+    body += f'  <text class="m" x="{X0 + 14}" y="{168 + 4 * 30}" font-size="9" letter-spacing="1.4" fill="{INK3}">SQUAWK</text>\n'
+    body += f'  <text class="m" x="{X0 + 158}" y="{168 + 4 * 30}" font-size="13" fill="{INK}" text-anchor="end">2241</text>\n'
+    body += (f'  <line x1="{X0 + 14}" y1="302" x2="{X0 + 158}" y2="302" stroke="{INK}" stroke-opacity=".08"/>\n'
+             f'  <text class="m" x="{X0 + 14}" y="322" font-size="9" letter-spacing="1.4" fill="{BRASS}">AI INSIGHTS</text>\n')
+    for k, st in enumerate(states):
+        a = st[0]
+        b = states[k + 1][0] if k + 1 < len(states) else 1.0
+        vals = ";".join(["1" if a <= q / 100 < b else "0" for q in range(100)] + ["1" if k == 0 else "0"])
+        still = "1" if k == 2 else "0"
+        g = f'  <g opacity="{still}"><animate attributeName="opacity" values="{vals}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+        for j, (lbl, idx) in enumerate(rows):
+            g += f'<text class="m" x="{X0 + 158}" y="{168 + j * 30}" font-size="13" fill="{INK}" text-anchor="end">{st[idx]}</text>'
+        words = st[5].split(", ")
+        g += f'<text class="m" x="{X0 + 14}" y="344" font-size="10.5" fill="{INK}">{words[0]}{"," if len(words) > 1 else ""}</text>'
+        if len(words) > 1:
+            g += f'<text class="m" x="{X0 + 14}" y="360" font-size="10.5" fill="{INK}">{words[1]}</text>'
+        body += g + '</g>\n'
+    body += f'  <text class="m" x="{X0 + 14}" y="380" font-size="8.5" fill="{INK3}">computed on-device</text>\n'
+    # under the map
+    body += (f'  <text class="t" x="{SQ / 2}" y="426" font-size="27" fill="{BRASS}" text-anchor="middle">Type a flight number. Watch it fly.</text>\n'
+             f'  <text class="m" x="{SQ / 2}" y="452" font-size="11" fill="{INK2}" text-anchor="middle">boarding-pass AI865 → ADS-B callsign AIC865 · live OpenSky data</text>\n'
+             f'  <text class="m" x="{SQ / 2}" y="474" font-size="11" fill="{INK}" text-anchor="middle"><tspan fill="#d98b4f">●  </tspan>illustration · the real map reads live positions</text>\n')
+    body += stat_row([("781", "airlines resolved"), ("260", "airports"), ("15 s", "live refresh"), ("$0", "hosting, no API keys")])
+    body += f'  <text class="m" x="{SQ - 30}" y="{SQ - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/vectr</text>\n'
+    css = (".sweep { transform-box: view-box; transform-origin: ORIGIN; animation: spin 6s linear infinite; }"
+           " @keyframes spin { to { transform: rotate(360deg); } }").replace("ORIGIN", f"{RCX:.1f}px {RCY:.1f}px")
+    write("lab-vectr.svg", card("VECTR · FLIGHT TRACKER", "every plane, live.",
+                                "a static site and one small proxy Worker", body, css, W=SQ, H=SQ))
+
+
+# ================================================================== DSA
+def build_dsa():
+    """DSA Visualized: three of its animations swipe past, each computed here
+    the way the site's C++ prints its trace (every frame is full state):
+    bubble sort, an inorder traversal of a BST, and a binary search."""
+    S = 6.5
+    STEP = .05
+    moves, T = swipe_tracks(3, S)
+    N = int(round(T / STEP))
+    VX0, VX1 = 60, 540
+
+    def local(i):
+        """sample times (global) -> local time within slot i, or None when off stage."""
+        out = []
+        for n in range(N + 1):
+            d = (n * STEP - i * S) % T
+            out.append(d if d < S + .6 else None)
+        return out
+
+    scenes = []
+
+    # ---- 1. bubble sort: the real trace of comparisons and swaps
+    arr = [5, 2, 8, 1, 9, 3, 7, 4]
+    frames = []                                   # (order of values by position, compared pair, sorted-from index)
+    a = arr[:]
+    n = len(a)
+    srt = n
+    for i in range(n - 1):
+        for j in range(n - 1 - i):
+            frames.append((a[:], (j, j + 1), srt))
+            if a[j] > a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
+                frames.append((a[:], (j, j + 1), srt))
+        srt = n - 1 - i
+    frames.append((a[:], None, 0))
+    comps = sum(1 for i in range(n - 1) for j in range(n - 1 - i))
+    swaps = sum(1 for k in range(1, len(frames)) if frames[k][0] != frames[k - 1][0])
+    run = 5.0
+    dt = run / len(frames)
+    bw, gap = 46, 14
+    x0 = (SQ - (n * bw + (n - 1) * gap)) / 2
+    loc = local(0)
+    g = ""
+    for v in arr:
+        xs, fills = [], []
+        for d in loc:
+            if d is None:
+                d = 0
+            k = min(int(d / dt), len(frames) - 1)
+            order, pair, sfrom = frames[k]
+            pos = order.index(v)
+            # glide during the step that moved it
+            if k > 0:
+                prev = frames[k - 1][0].index(v)
+                u = smooth(min(1, (d - k * dt) / (dt * .8)))
+                pos = prev + (pos - prev) * u
+            xs.append(f"{x0 + pos * (bw + gap):.1f}")
+            idx = order.index(v)
+            if pair and idx in pair:
+                fills.append(BRASS)
+            elif idx >= sfrom:
+                fills.append("#8a7140")
+            else:
+                fills.append("#2a2a30")
+        h = 22 + v * 18
+        g += (f'<rect x="{x0 + arr.index(v) * (bw + gap):.1f}" y="{290 - h}" width="{bw}" height="{h}" rx="4" fill="#2a2a30">'
+              f'<animate attributeName="x" values="{";".join(xs)}" dur="{T}s" repeatCount="indefinite"/>'
+              f'<animate attributeName="fill" values="{";".join(fills)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>'
+              f'<text class="m" x="{bw / 2:.0f}" y="306" font-size="11" fill="{INK2}" text-anchor="middle">{v}'
+              f'<animate attributeName="x" values="{";".join(f"{float(x) + bw / 2:.1f}" for x in xs)}" dur="{T}s" repeatCount="indefinite"/></text>')
+    scenes.append(("SORTING · BUBBLE SORT", g, "if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);", len(frames),
+                   "Bubble Sort", f"{comps} comparisons · {swaps} swaps · O(n²)", "each pass carries the largest value to the end"))
+
+    # ---- 2. inorder traversal of a BST
+    nodes = {4: (300, 118), 2: (200, 182), 6: (400, 182), 1: (150, 248), 3: (250, 248), 5: (350, 248), 7: (450, 248)}
+    edges = [(4, 2), (4, 6), (2, 1), (2, 3), (6, 5), (6, 7)]
+    order = [1, 2, 3, 4, 5, 6, 7]
+    dt2 = .62
+    loc = local(1)
+    g = "".join(f'<line x1="{nodes[a][0]}" y1="{nodes[a][1]}" x2="{nodes[b][0]}" y2="{nodes[b][1]}" stroke="{INK}" stroke-opacity=".18" stroke-width="1.5"/>' for a, b in edges)
+    for v, (x, y) in nodes.items():
+        fills, tfill = [], []
+        for d in loc:
+            k = -1 if d is None else int((d - .3) / dt2)
+            seen = v in order[:max(0, min(k + 1, 7))]
+            cur = 0 <= k < 7 and order[k] == v
+            fills.append(BRASS if cur else ("#5c4a28" if seen else "#141418"))
+            tfill.append("#09090b" if cur else INK)
+        g += (f'<circle cx="{x}" cy="{y}" r="20" fill="#141418" stroke="{BRASS}" stroke-opacity=".6">'
+              f'<animate attributeName="fill" values="{";".join(fills)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></circle>'
+              f'<text class="m" x="{x}" y="{y + 5}" font-size="14" fill="{INK}" text-anchor="middle">{v}'
+              f'<animate attributeName="fill" values="{";".join(tfill)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>')
+    # output array filling
+    ox0 = (SQ - 7 * 34) / 2
+    for i, v in enumerate(order):
+        ops = []
+        for d in loc:
+            k = -1 if d is None else int((d - .3) / dt2)
+            ops.append("1" if k >= i else "0")
+        g += (f'<rect x="{ox0 + i * 34}" y="284" width="30" height="24" rx="4" fill="none" stroke="{INK}" stroke-opacity=".15"/>'
+              f'<text class="m" x="{ox0 + i * 34 + 15}" y="301" font-size="12" fill="{BRASS}" text-anchor="middle" opacity="0">{v}'
+              f'<animate attributeName="opacity" values="{";".join(ops)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>')
+    scenes.append(("TREES · INORDER TRAVERSAL", g, "inorder(n->left); out.push_back(n->val); inorder(n->right);", 7,
+                   "Inorder Traversal", "7 nodes · 7 visits · O(n)", "left, node, right: a BST comes out sorted"))
+
+    # ---- 3. binary search
+    vals = [3, 8, 12, 17, 21, 26, 30, 37, 41, 45, 52, 58, 63, 70, 77]
+    target = 21
+    steps = []
+    lo, hi = 0, len(vals) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        steps.append((lo, mid, hi))
+        if vals[mid] == target:
+            break
+        if vals[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    dt3 = 1.25
+    cw = 30
+    cx0 = (SQ - len(vals) * cw) / 2
+    loc = local(2)
+    g = ""
+    for i, v in enumerate(vals):
+        ops, fills = [], []
+        for d in loc:
+            k = 0 if d is None else min(int(max(d - .4, 0) / dt3), len(steps) - 1)
+            l, m, h = steps[k]
+            ops.append("1" if l <= i <= h else ".22")
+            found = vals[m] == target and i == m and d is not None and d - .4 >= k * dt3 + .5 and k == len(steps) - 1
+            fills.append(BRASS if i == m else "#141418")
+        g += (f'<rect x="{cx0 + i * cw + 1}" y="190" width="{cw - 2}" height="34" rx="4" fill="#141418" stroke="{INK}" stroke-opacity=".15">'
+              f'<animate attributeName="fill" values="{";".join(fills)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+              f'<animate attributeName="opacity" values="{";".join(ops)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>'
+              f'<text class="m" x="{cx0 + i * cw + cw / 2}" y="212" font-size="11" fill="{INK}" text-anchor="middle">{v}'
+              f'<animate attributeName="opacity" values="{";".join(ops)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>')
+    for name, idx, ycap, col in (("lo", 0, 252, INK2), ("mid", 1, 172, BRASS), ("hi", 2, 252, INK2)):
+        xs = []
+        for d in loc:
+            k = 0 if d is None else min(int(max(d - .4, 0) / dt3), len(steps) - 1)
+            xs.append(f"{cx0 + steps[k][idx] * cw + cw / 2:.1f}")
+        up = ycap < 190
+        g += (f'<g><animateTransform attributeName="transform" type="translate" values="{";".join(x + " 0" for x in xs)}" dur="{T}s" repeatCount="indefinite"/>'
+              f'<path d="{"M-5 " + str(ycap + 4) + " L5 " + str(ycap + 4) + " L0 " + str(ycap + 11) if up else "M-5 " + str(ycap - 4) + " L5 " + str(ycap - 4) + " L0 " + str(ycap - 11)} Z" fill="{col}"/>'
+              f'<text class="m" x="{0 if up else (-7 if name == "lo" else 7)}" y="{ycap - 2 if up else ycap + 8}" font-size="10" fill="{col}" '
+              f'text-anchor="{"middle" if up else ("end" if name == "lo" else "start")}">{name}</text></g>')
+    g += f'<text class="m" x="{SQ / 2}" y="290" font-size="11" fill="{INK2}" text-anchor="middle">target <tspan fill="{BRASS}">{target}</tspan></text>'
+    scenes.append(("ARRAYS · BINARY SEARCH", g, "int mid = lo + (hi - lo) / 2;", len(steps),
+                   "Binary Search", f"15 items · found in {len(steps)} looks · O(log n)", "halves what is left on every step"))
+
+    body = (f'<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r=".9" fill="{BRASS}" opacity=".14"/></pattern>'
+            f'<linearGradient id="dfade" x1="0" x2="1"><stop offset="0" stop-color="{BG}"/><stop offset=".035" stop-color="{BG}" stop-opacity="0"/>'
+            f'<stop offset=".965" stop-color="{BG}" stop-opacity="0"/><stop offset="1" stop-color="{BG}"/></linearGradient>'
+            f'<clipPath id="dstage"><rect x="30" y="60" width="{SQ - 60}" height="420"/></clipPath></defs>\n')
+    body += f'  <rect x="30" y="60" width="{SQ - 60}" height="290" fill="url(#dots)"/>\n'
+    body += '  <g clip-path="url(#dstage)">\n'
+    for i, (topic, viz, code, nframes, name, spec, note) in enumerate(scenes):
+        still = "1" if i == 0 else "0"
+        body += (f'  <g opacity="{still}">{moves[i]}'
+                 f'<text class="m" x="44" y="92" font-size="10" letter-spacing="2" fill="{INK3}">{topic}</text>'
+                 f'{viz}'
+                 f'<rect x="44" y="322" width="{SQ - 88}" height="30" rx="6" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".3"/>'
+                 f'<text class="m" x="58" y="341" font-size="10.5" fill="{INK}"><tspan fill="{BRASS}">› </tspan>{code.replace("<", "&lt;").replace(">", "&gt;")}</text>'
+                 f'<text class="t" x="{SQ / 2}" y="398" font-size="27" fill="{BRASS}" text-anchor="middle">{name}</text>'
+                 f'<text class="m" x="{SQ / 2}" y="422" font-size="11" fill="{INK2}" text-anchor="middle">{spec}</text>'
+                 f'<text class="m" x="{SQ / 2}" y="446" font-size="11" fill="{INK}" text-anchor="middle"><tspan fill="{BRASS}">→  </tspan>{note}</text></g>\n')
+    body += '  </g>\n'
+    body += f'  <rect x="30" y="60" width="{SQ - 60}" height="400" fill="url(#dfade)"/>\n'
+    body += f'  <text class="m" x="{SQ - 44}" y="92" font-size="9.5" fill="{INK3}" text-anchor="end">frames from <tspan fill="{BRASS}">steps.json</tspan></text>\n'
+    body += pager(3, S, T, SQ / 2, 468)
+    body += stat_row([("242", "problems"), ("24", "topics"), ("C++17", "real solutions"), ("0", "JS re-implementations")])
+    body += f'  <text class="m" x="{SQ - 30}" y="{SQ - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/DSA-Visualized</text>\n'
+    write("lab-dsa.svg", card("DSA VISUALIZED · 242 PROBLEMS", "the C++ draws it.",
+                              "the page only replays the trace", body, "", W=SQ, H=SQ))
+
+
 if __name__ == "__main__":
     build_nyx()
     build_iot()
+    build_vectr()
+    build_dsa()
     build_robot()
     build_findings()
     build_signal()

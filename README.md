@@ -24,6 +24,10 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
   <a href="https://jsa-masterchief.github.io/nyx-assistant/"><img src="assets/lab-nyx.svg" width="49%" alt="Nyx, my voice assistant: my VRoid character traced in black and brass, with her live state, voice and tool log, holding a risky request until the user says yes."></a>
   <a href="https://jsa-masterchief.github.io/iot-visualized/"><img src="assets/lab-iot.svg" width="49%" alt="IoT Visualized: 3D models of an ESP32, Arduino Uno, Raspberry Pi Pico and HC-SR04 turning on a brass stage and swiping past, each with its classic wiring mistake; 25 parts, 223 pins explained, 55 wires checked."></a>
 </p>
+<p align="center">
+  <a href="https://jsa-masterchief.github.io/vectr/"><img src="assets/lab-vectr.svg" width="49%" alt="vectr, my flight tracker: a radar map of Indian airspace with planes flying between real airports, and the boarding-pass number AI865 resolved to its ADS-B callsign AIC865 and followed from Mumbai to Delhi with live-style telemetry."></a>
+  <a href="https://jsa-masterchief.github.io/DSA-Visualized/"><img src="assets/lab-dsa.svg" width="49%" alt="DSA Visualized: bubble sort, an inorder traversal and a binary search swipe past, each with its C++ line; 242 problems across 24 topics, every frame printed by the C++ itself."></a>
+</p>
 
 ### Selected work
 
