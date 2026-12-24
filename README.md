@@ -20,6 +20,9 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
   <img src="assets/lab-signal.svg" width="49%" alt="An oscilloscope trace of a simulated bearing fault and its spectrum.">
   <img src="assets/lab-beat.svg" width="49%" alt="A Teentaal cycle: sixteen beats, struck in turn.">
 </p>
+<p align="center">
+  <img src="assets/lab-nyx.svg" width="98.6%" alt="Nyx, my voice assistant: my VRoid character traced in black and brass, between her live state and voice on one side and her tool log on the other, holding a risky request until the user says yes.">
+</p>
 
 ### Selected work
 

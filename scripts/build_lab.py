@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build the four animated "In motion" cards for the profile README.
+"""Build the animated "In motion" cards for the profile README.
 
     assets/lab-robot.svg     a quadruped robot trotting, legs solved with IK
     assets/lab-findings.svg  a terminal that types out the findings
     assets/lab-signal.svg    an oscilloscope trace and its spectrum
     assets/lab-beat.svg      a live Teentaal cycle
+    assets/lab-nyx.svg       Nyx, my voice assistant, at work (double width)
 
 Rules every card follows:
   - Readable with animation off. Some viewers (GitHub mobile, link previews)
@@ -28,7 +29,7 @@ TONES = ["#c9a45c", "#a07c3d", "#6b5530"]
 ITALIC = base64.b64encode(io.open(os.path.join(ROOT, "assets", "fonts", "instrument-serif-italic.woff2"), "rb").read()).decode()
 
 
-def card(eyebrow, title, caption, body, extra_css=""):
+def card(eyebrow, title, caption, body, extra_css="", W=W):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{title} {caption}">
 <title>{title}</title>
 <style>
@@ -331,7 +332,123 @@ def build_beat():
                                "X sam · 2 and 3 tali · 0 khali · one cycle every 6.4 seconds", body))
 
 
+
+# ================================================================== nyx
+def build_nyx():
+    """Nyx at work: the avatar (my VRoid design, traced to vector by
+    trace_nyx.py) between her state, her voice and her tool log. One 12 s
+    cycle: listening, processing, speaking, then a risky request held at the
+    safety gate until the user says yes."""
+    import json
+    WW = 1206
+    t = json.load(io.open(os.path.join(ROOT, "assets", "nyx-trace.json"), encoding="utf-8"))
+    T = 12.0
+    CX, CY = WW / 2, 152
+
+    # ---- backdrop: glow, rings, drifting motes
+    back = (f'<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{BRASS}" stop-opacity=".16"/>'
+            f'<stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></radialGradient>'
+            f'<linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="{BRASS}" stop-opacity="0"/>'
+            f'<stop offset=".5" stop-color="{BRASS}" stop-opacity=".55"/><stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></linearGradient>')
+    body = f'<defs>{back}</defs>\n'
+    body += f'  <ellipse cx="{CX}" cy="{CY + 10}" rx="230" ry="200" fill="url(#glow)"/>\n'
+    body += (f'  <circle cx="{CX}" cy="{CY}" r="128" fill="none" stroke="{BRASS}" stroke-opacity=".22"/>\n'
+             f'  <circle class="ring a" cx="{CX}" cy="{CY}" r="146" fill="none" stroke="{BRASS}" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="2 9 40 9 120 14"/>\n'
+             f'  <circle class="ring b" cx="{CX}" cy="{CY}" r="166" fill="none" stroke="{BRASS}" stroke-opacity=".2" stroke-dasharray="1 6"/>\n')
+    import random
+    rng = random.Random(3)
+    for i in range(14):
+        x = CX + rng.uniform(-190, 190)
+        y0 = rng.uniform(60, 320)
+        dur = rng.uniform(7, 13)
+        body += (f'  <circle cx="{x:.0f}" cy="{y0:.0f}" r="{rng.uniform(.7, 1.5):.1f}" fill="{BRASS}" opacity="{rng.uniform(.25, .6):.2f}">'
+                 f'<animate attributeName="cy" values="{y0:.0f};{y0 - 60:.0f}" dur="{dur:.1f}s" repeatCount="indefinite"/></circle>\n')
+
+    # ---- the figure
+    regions = "".join(f'<path d="{r["d"]}" fill="{r["fill"]}" fill-rule="evenodd" stroke="{BRASS}" stroke-opacity=".16" stroke-width=".5"/>'
+                      for r in t["regions"])
+    fig = (f'<path d="{t["silhouette"]}" fill="#0c0c0e"/>{regions}'
+           f'<path d="{t["lines"]}" fill="none" stroke="{BRASS}" stroke-opacity=".3" stroke-width=".45"/>'
+           f'<path d="{t["silhouette"]}" fill="none" stroke="{BRASS}" stroke-width="1.1"/>'
+           f'<path d="{t["silhouette"]}" pathLength="1000" fill="none" stroke="#f3d79a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="26 974" opacity=".9">'
+           f'<animate attributeName="stroke-dashoffset" values="0;-1000" dur="7s" repeatCount="indefinite"/></path>')
+    body += f'  <g transform="translate({CX} 24) scale(.9)"><g class="breathe">{fig}</g></g>\n'
+    body += (f'  <rect x="{CX - 150}" y="40" width="300" height="1.4" fill="url(#scan)" opacity=".5">'
+             f'<animate attributeName="y" values="40;330;40" dur="9s" repeatCount="indefinite"/></rect>\n')
+
+    # ---- left: state, voice, the held request
+    L = 30
+    states = [("LISTENING", 0, .25), ("PROCESSING", .25, .42), ("SPEAKING", .42, .62), ("AWAITING YES", .62, 1)]
+    body += f'  <text class="m" x="{L}" y="84" font-size="10" letter-spacing="2" fill="{INK3}">STATE</text>\n'
+    for i, (name, a, b) in enumerate(states):
+        # still frame (animation off) shows the last state, the interesting one
+        vals = ";".join(["1" if a <= k / 100 < b else "0" for k in range(101)][:-1] + ["1" if b == 1 else "0"])
+        body += (f'  <text class="m" x="{L}" y="110" font-size="17" letter-spacing="1.5" fill="{BRASS}" opacity="{1 if b == 1 else 0}">{name}'
+                 f'<animate attributeName="opacity" values="{vals}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>\n')
+    # voice: bars live while listening and speaking, flat otherwise
+    for i in range(28):
+        x = L + i * 9
+        ph = rng.random()
+        hs = []
+        for k in range(49):
+            u = k / 48
+            live = (u < .25) or (.42 <= u < .62)
+            amp = (5 + 30 * abs(math.sin(i * .7 + k * 1.9 + ph * 6))) if live else 2
+            hs.append(amp)
+        hs[-1] = hs[0]
+        hv = ";".join(f"{h:.1f}" for h in hs)
+        yv = ";".join(f"{150 - h / 2:.1f}" for h in hs)
+        body += (f'  <rect x="{x}" y="{150 - hs[0] / 2:.1f}" width="4" height="{hs[0]:.1f}" rx="2" fill="{BRASS}" opacity=".75">'
+                 f'<animate attributeName="height" values="{hv}" dur="{T}s" repeatCount="indefinite"/>'
+                 f'<animate attributeName="y" values="{yv}" dur="{T}s" repeatCount="indefinite"/></rect>\n')
+    body += (f'  <text class="m" x="{L}" y="200" font-size="12" fill="{INK3}">YOU  <tspan fill="{INK}">close chrome</tspan></text>\n'
+             f'  <text class="m" x="{L}" y="222" font-size="12" fill="{INK3}">NYX  <tspan fill="{INK}">Close Chrome? 14 tabs open.</tspan></text>\n')
+    body += (f'  <rect x="{L}" y="238" width="300" height="62" rx="8" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".45"/>\n'
+             f'  <text class="m" x="{L + 14}" y="258" font-size="9.5" letter-spacing="1.8" fill="{BRASS}">CONFIRM ACTION</text>\n'
+             f'  <text class="m" x="{L + 286}" y="258" font-size="9.5" fill="{INK3}" text-anchor="end">or say yes / no</text>\n'
+             f'  <rect x="{L + 14}" y="268" width="128" height="22" rx="4" fill="none" stroke="{INK3}"/>\n'
+             f'  <text class="m" x="{L + 78}" y="283" font-size="10" letter-spacing="2" fill="{INK2}" text-anchor="middle">DENY</text>\n'
+             f'  <rect class="allow" x="{L + 158}" y="268" width="128" height="22" rx="4" fill="{BRASS}"/>\n'
+             f'  <text class="m" x="{L + 222}" y="283" font-size="10" letter-spacing="2" fill="#09090b" text-anchor="middle">ALLOW</text>\n')
+
+    # ---- right: the tool log, typed in step with the states
+    R0, R1 = WW - 376, WW - 30
+    body += f'  <text class="m" x="{R0}" y="84" font-size="10" letter-spacing="2" fill="{INK3}">TOOLS</text>\n'
+    log = [("open_app brave --incognito", "✓", .06), ("get_weather pune", "31°C, clear", .30),
+           ("system_status disk", "ok", .38), ("close_app chrome", "held: asks first", .64), ("user said yes", "closed ✓", .86)]
+    body += f"  <rect x='{R0 - 12}' y='96' width='{R1 - R0 + 24}' height='{len(log) * 26 + 12}' rx='10' fill='#0d0d10' stroke='{INK}' stroke-opacity='.06'/>\n"
+    for i, (cmd, val, at) in enumerate(log):
+        y = 118 + i * 26
+        col = BRASS if val.startswith("held") else INK2
+        body += (f'  <text class="m" x="{R0}" y="{y}" font-size="12" fill="{INK}"><tspan fill="{BRASS}">› </tspan>{cmd}</text>\n'
+                 f'  <text class="m" x="{R1}" y="{y}" font-size="12" fill="{col}" text-anchor="end">{val}</text>\n')
+        full = R1 - R0 + 8
+        e = min(at + .05, .99)
+        # cover shrinks to the right to "type" the row; resting width 0 = all rows shown
+        kt = f"0;0.02;{at:.3f};{e:.3f};1"
+        body += (f'  <rect x="{R0 - 4}" y="{y - 15}" width="0" height="21" fill="#0d0d10">'
+                 f'<animate attributeName="width" values="0;{full};{full};0;0" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/>'
+                 f'<animate attributeName="x" values="{R0 - 4};{R0 - 4};{R0 - 4};{R0 - 4 + full};{R0 - 4 + full}" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/></rect>\n')
+    stats = [("24", "tools"), ("198", "tests"), ("CPU", "no GPU needed")]
+    for i, (n, lbl) in enumerate(stats):
+        x = R0 - 12 + i * 127
+        body += (f'  <rect x="{x}" y="252" width="116" height="48" rx="8" fill="#0d0d10" stroke="{INK}" stroke-opacity=".06"/>\n'
+                 f'  <text class="m" x="{x + 12}" y="276" font-size="17" fill="{BRASS}">{n}</text>\n'
+                 f'  <text class="m" x="{x + 12}" y="292" font-size="9.5" fill="{INK3}">{lbl}</text>\n')
+    body += f'  <text class="m" x="{WW - 30}" y="{H - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/nyx-assistant</text>\n'
+
+    css = (".ring { transform-box: view-box; transform-origin: ORIGIN; }"
+           " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
+           " @keyframes spin { to { transform: rotate(360deg); } }"
+           " .breathe { animation: breathe 4.5s ease-in-out infinite; }"
+           " @keyframes breathe { 50% { transform: translateY(-1.8px); } }"
+           " .allow { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .7; } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
+    write("lab-nyx.svg", card("NYX · VOICE ASSISTANT", "she asks before anything risky.",
+                              "my own VRoid design, traced to vector",
+                              body, css, W=WW))
+
 if __name__ == "__main__":
+    build_nyx()
     build_robot()
     build_findings()
     build_signal()
