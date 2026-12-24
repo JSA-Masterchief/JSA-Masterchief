@@ -21,7 +21,8 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
   <img src="assets/lab-beat.svg" width="49%" alt="A Teentaal cycle: sixteen beats, struck in turn.">
 </p>
 <p align="center">
-  <img src="assets/lab-nyx.svg" width="98.6%" alt="Nyx, my voice assistant: my VRoid character traced in black and brass, between her live state and voice on one side and her tool log on the other, holding a risky request until the user says yes.">
+  <a href="https://jsa-masterchief.github.io/nyx-assistant/"><img src="assets/lab-nyx.svg" width="49%" alt="Nyx, my voice assistant: my VRoid character traced in black and brass, with her live state, voice and tool log, holding a risky request until the user says yes."></a>
+  <a href="https://jsa-masterchief.github.io/iot-visualized/"><img src="assets/lab-iot.svg" width="49%" alt="IoT Visualized: 3D models of an ESP32, Arduino Uno, Raspberry Pi Pico and HC-SR04 turning on a brass stage and swiping past, each with its classic wiring mistake; 25 parts, 223 pins explained, 55 wires checked."></a>
 </p>
 
 ### Selected work
@@ -29,6 +30,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 | | |
 |---|---|
 | [**Nyx**](https://jsa-masterchief.github.io/nyx-assistant/) · [source](https://github.com/JSA-Masterchief/nyx-assistant) | A desktop voice assistant with a 3D avatar: a local LLM driving 24 tools behind a safety gate that asks before anything risky. Any model via API key, 198 tests. |
+| [**IoT Visualized**](https://jsa-masterchief.github.io/iot-visualized/) · [source](https://github.com/JSA-Masterchief/iot-visualized) | 25 boards, sensors and parts as 3D models built in Blender from datasheets: tap any pin to see what it does. A checker fails the build on bad wiring or unsourced facts; every sketch compiles in CI. |
 | [**rag-abstain**](https://github.com/JSA-Masterchief/rag-abstain) | A RAG abstention benchmark, and an access-governed, injection-contained QA service with 70 tests. |
 | [**bearing-shift**](https://github.com/JSA-Masterchief/bearing-shift) | Bearing-fault diagnosis under domain shift, deployed with ONNX at 1.8 ms per window. |
 | [**ab-guard**](https://github.com/JSA-Masterchief/ab-guard) | How often A/B-test analysis lies, measured by simulating tests where the true effect is zero. |

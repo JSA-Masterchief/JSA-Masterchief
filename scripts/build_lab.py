@@ -5,7 +5,8 @@
     assets/lab-findings.svg  a terminal that types out the findings
     assets/lab-signal.svg    an oscilloscope trace and its spectrum
     assets/lab-beat.svg      a live Teentaal cycle
-    assets/lab-nyx.svg       Nyx, my voice assistant, at work (double width)
+    assets/lab-nyx.svg       Nyx, my voice assistant, at work (square)
+    assets/lab-iot.svg       IoT Visualized: boards turning and swiping past (square)
 
 Rules every card follows:
   - Readable with animation off. Some viewers (GitHub mobile, link previews)
@@ -29,7 +30,7 @@ TONES = ["#c9a45c", "#a07c3d", "#6b5530"]
 ITALIC = base64.b64encode(io.open(os.path.join(ROOT, "assets", "fonts", "instrument-serif-italic.woff2"), "rb").read()).decode()
 
 
-def card(eyebrow, title, caption, body, extra_css="", W=W):
+def card(eyebrow, title, caption, body, extra_css="", W=W, H=H):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{title} {caption}">
 <title>{title}</title>
 <style>
@@ -334,46 +335,45 @@ def build_beat():
 
 
 # ================================================================== nyx
+SQ = 600          # the two project cards are square, side by side
+
+
 def build_nyx():
-    """Nyx at work: the avatar (my VRoid design, traced to vector by
-    trace_nyx.py in seven poses) between her state, her voice and her tool
-    log. One 12 s cycle: listening, processing, speaking, then a risky request
-    held at the safety gate until the user says yes, and a wave."""
+    """Nyx at work, square: the avatar (my VRoid design, traced to vector by
+    trace_nyx.py in seven poses) on the left, her state, voice and the held
+    request on the right, the tool log along the bottom. One 12 s cycle:
+    listening, processing, speaking, then a risky request held at the safety
+    gate until the user says yes, and a wave."""
     import json
-    WW = 1206
+    import random
     t = json.load(io.open(os.path.join(ROOT, "assets", "nyx-trace.json"), encoding="utf-8"))
     T = 12.0
-    CX, CY = WW / 2, 152
+    CX, CY = 158, 214
 
-    # ---- backdrop: glow, rings, drifting motes
     back = (f'<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{BRASS}" stop-opacity=".16"/>'
             f'<stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></radialGradient>'
             f'<linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="{BRASS}" stop-opacity="0"/>'
             f'<stop offset=".5" stop-color="{BRASS}" stop-opacity=".55"/><stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></linearGradient>')
     body = f'<defs>{back}</defs>\n'
-    body += f'  <ellipse cx="{CX}" cy="{CY + 10}" rx="230" ry="200" fill="url(#glow)"/>\n'
-    body += (f'  <circle cx="{CX}" cy="{CY}" r="128" fill="none" stroke="{BRASS}" stroke-opacity=".22"/>\n'
-             f'  <circle class="ring a" cx="{CX}" cy="{CY}" r="146" fill="none" stroke="{BRASS}" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="2 9 40 9 120 14"/>\n'
-             f'  <circle class="ring b" cx="{CX}" cy="{CY}" r="166" fill="none" stroke="{BRASS}" stroke-opacity=".2" stroke-dasharray="1 6"/>\n')
-    import random
+    body += f'  <ellipse cx="{CX}" cy="{CY + 10}" rx="170" ry="170" fill="url(#glow)"/>\n'
+    body += (f'  <circle cx="{CX}" cy="{CY}" r="112" fill="none" stroke="{BRASS}" stroke-opacity=".22"/>\n'
+             f'  <circle class="ring a" cx="{CX}" cy="{CY}" r="128" fill="none" stroke="{BRASS}" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="2 9 40 9 120 14"/>\n'
+             f'  <circle class="ring b" cx="{CX}" cy="{CY}" r="144" fill="none" stroke="{BRASS}" stroke-opacity=".2" stroke-dasharray="1 6"/>\n')
     rng = random.Random(3)
-    for i in range(14):
-        x = CX + rng.uniform(-190, 190)
-        y0 = rng.uniform(60, 320)
+    for i in range(12):
+        x = CX + rng.uniform(-135, 135)
+        y0 = rng.uniform(80, 380)
         dur = rng.uniform(7, 13)
         body += (f'  <circle cx="{x:.0f}" cy="{y0:.0f}" r="{rng.uniform(.7, 1.5):.1f}" fill="{BRASS}" opacity="{rng.uniform(.25, .6):.2f}">'
                  f'<animate attributeName="cy" values="{y0:.0f};{y0 - 60:.0f}" dur="{dur:.1f}s" repeatCount="indefinite"/></circle>\n')
 
-    # ---- the figure: traced poses, each shown while its state is live.
-    # Speaking flips between two mouth/hand frames, the wave between two arm
-    # frames. Opacities are sampled every 50 ms and interpolated, so each
-    # change is a short dissolve rather than a hard cut.
     F = t["frames"]
     timeline = [("listen", 0, .25), ("hands", .25, .42)]
     timeline += [("speakA" if i % 2 == 0 else "speakB", .42 + i * .025, .42 + (i + 1) * .025) for i in range(8)]
     timeline += [("present", .62, .86)]
     timeline += [("waveA" if i % 2 == 0 else "waveB", .86 + i * .035, .86 + (i + 1) * .035) for i in range(4)]
     STEPS = int(T / .05)
+
     def at(u):
         for name, a0, b0 in timeline:
             if a0 <= u < b0:
@@ -383,7 +383,7 @@ def build_nyx():
     for name, fr in F.items():
         vals = ["1" if at(k / STEPS) == name else "0" for k in range(STEPS)]
         vals.append(vals[0])
-        still = "1" if name == "present" else "0"     # animation off: the gate, mid-question
+        still = "1" if name == "present" else "0"
         regions = "".join(f'<path d="{r["d"]}" fill="{r["fill"]}" fill-rule="evenodd" stroke="{BRASS}" stroke-opacity=".16" stroke-width=".5"/>'
                           for r in fr["regions"])
         frames_svg += (f'<g opacity="{still}"><animate attributeName="opacity" values="{";".join(vals)}" dur="{T}s" repeatCount="indefinite"/>'
@@ -392,71 +392,69 @@ def build_nyx():
                        f'<path d="{fr["silhouette"]}" fill="none" stroke="{BRASS}" stroke-width="1.1"/>'
                        f'<path d="{fr["silhouette"]}" pathLength="1000" fill="none" stroke="#f3d79a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="26 974" opacity=".9">'
                        f'<animate attributeName="stroke-dashoffset" values="0;-1000" dur="7s" repeatCount="indefinite"/></path></g>')
-    body += f'  <g transform="translate({CX} 24) scale(.9)"><g class="sway"><g class="breathe">{frames_svg}</g></g></g>\n'
-    body += (f'  <rect x="{CX - 150}" y="40" width="300" height="1.4" fill="url(#scan)" opacity=".5">'
-             f'<animate attributeName="y" values="40;330;40" dur="9s" repeatCount="indefinite"/></rect>\n')
+    body += f'  <g transform="translate({CX} 58) scale(.82)"><g class="sway"><g class="breathe">{frames_svg}</g></g></g>\n'
+    body += (f'  <rect x="{CX - 125}" y="70" width="250" height="1.4" fill="url(#scan)" opacity=".5">'
+             f'<animate attributeName="y" values="70;370;70" dur="9s" repeatCount="indefinite"/></rect>\n')
 
-    # ---- left: state, voice, the held request
-    L = 30
+    # ---- right column: state, voice, the held request, stats
+    L, RW = 322, 248
     states = [("LISTENING", 0, .25), ("PROCESSING", .25, .42), ("SPEAKING", .42, .62), ("AWAITING YES", .62, .86), ("DONE", .86, 1)]
-    body += f'  <text class="m" x="{L}" y="84" font-size="10" letter-spacing="2" fill="{INK3}">STATE</text>\n'
-    for i, (name, a, b) in enumerate(states):
-        # still frame (animation off) shows the last state, the interesting one
+    body += f'  <text class="m" x="{L}" y="92" font-size="10" letter-spacing="2" fill="{INK3}">STATE</text>\n'
+    for name, a, b in states:
         vals = ";".join(["1" if a <= k / 100 < b else "0" for k in range(100)] + ["1" if a == 0 else "0"])
         still = 1 if name == "AWAITING YES" else 0
-        body += (f'  <text class="m" x="{L}" y="110" font-size="17" letter-spacing="1.5" fill="{BRASS}" opacity="{still}">{name}'
+        body += (f'  <text class="m" x="{L}" y="118" font-size="17" letter-spacing="1.5" fill="{BRASS}" opacity="{still}">{name}'
                  f'<animate attributeName="opacity" values="{vals}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>\n')
-    # voice: bars live while listening and speaking, flat otherwise
-    for i in range(28):
-        x = L + i * 9
+    for i in range(24):
+        x = L + i * 10.3
         ph = rng.random()
         hs = []
         for k in range(49):
             u = k / 48
             live = (u < .25) or (.42 <= u < .62)
-            amp = (5 + 30 * abs(math.sin(i * .7 + k * 1.9 + ph * 6))) if live else 2
-            hs.append(amp)
+            hs.append((5 + 28 * abs(math.sin(i * .7 + k * 1.9 + ph * 6))) if live else 2)
         hs[-1] = hs[0]
         hv = ";".join(f"{h:.1f}" for h in hs)
-        yv = ";".join(f"{150 - h / 2:.1f}" for h in hs)
-        body += (f'  <rect x="{x}" y="{150 - hs[0] / 2:.1f}" width="4" height="{hs[0]:.1f}" rx="2" fill="{BRASS}" opacity=".75">'
+        yv = ";".join(f"{160 - h / 2:.1f}" for h in hs)
+        body += (f'  <rect x="{x:.1f}" y="{160 - hs[0] / 2:.1f}" width="4" height="{hs[0]:.1f}" rx="2" fill="{BRASS}" opacity=".75">'
                  f'<animate attributeName="height" values="{hv}" dur="{T}s" repeatCount="indefinite"/>'
                  f'<animate attributeName="y" values="{yv}" dur="{T}s" repeatCount="indefinite"/></rect>\n')
-    body += (f'  <text class="m" x="{L}" y="200" font-size="12" fill="{INK3}">YOU  <tspan fill="{INK}">close chrome</tspan></text>\n'
-             f'  <text class="m" x="{L}" y="222" font-size="12" fill="{INK3}">NYX  <tspan fill="{INK}">Close Chrome? 14 tabs open.</tspan></text>\n')
-    body += (f'  <rect x="{L}" y="238" width="300" height="62" rx="8" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".45"/>\n'
-             f'  <text class="m" x="{L + 14}" y="258" font-size="9.5" letter-spacing="1.8" fill="{BRASS}">CONFIRM ACTION</text>\n'
-             f'  <text class="m" x="{L + 286}" y="258" font-size="9.5" fill="{INK3}" text-anchor="end">or say yes / no</text>\n'
-             f'  <rect x="{L + 14}" y="268" width="128" height="22" rx="4" fill="none" stroke="{INK3}"/>\n'
-             f'  <text class="m" x="{L + 78}" y="283" font-size="10" letter-spacing="2" fill="{INK2}" text-anchor="middle">DENY</text>\n'
-             f'  <rect class="allow" x="{L + 158}" y="268" width="128" height="22" rx="4" fill="{BRASS}"/>\n'
-             f'  <text class="m" x="{L + 222}" y="283" font-size="10" letter-spacing="2" fill="#09090b" text-anchor="middle">ALLOW</text>\n')
+    body += (f'  <text class="m" x="{L}" y="206" font-size="11.5" fill="{INK3}">YOU  <tspan fill="{INK}">close chrome</tspan></text>\n'
+             f'  <text class="m" x="{L}" y="226" font-size="11.5" fill="{INK3}">NYX  <tspan fill="{INK}">Close Chrome? 14 tabs.</tspan></text>\n')
+    bw = (RW - 28 - 10) / 2
+    body += (f'  <rect x="{L}" y="242" width="{RW}" height="62" rx="8" fill="#0d0d10" stroke="{BRASS}" stroke-opacity=".45"/>\n'
+             f'  <text class="m" x="{L + 14}" y="262" font-size="9.5" letter-spacing="1.8" fill="{BRASS}">CONFIRM ACTION</text>\n'
+             f'  <text class="m" x="{L + RW - 14}" y="262" font-size="9.5" fill="{INK3}" text-anchor="end">or say yes</text>\n'
+             f'  <rect x="{L + 14}" y="272" width="{bw:.0f}" height="22" rx="4" fill="none" stroke="{INK3}"/>\n'
+             f'  <text class="m" x="{L + 14 + bw / 2:.0f}" y="287" font-size="10" letter-spacing="2" fill="{INK2}" text-anchor="middle">DENY</text>\n'
+             f'  <rect class="allow" x="{L + 24 + bw:.0f}" y="272" width="{bw:.0f}" height="22" rx="4" fill="{BRASS}"/>\n'
+             f'  <text class="m" x="{L + 24 + bw * 1.5:.0f}" y="287" font-size="10" letter-spacing="2" fill="#09090b" text-anchor="middle">ALLOW</text>\n')
+    stats = [("24", "tools"), ("198", "tests"), ("CPU", "no GPU")]
+    sw = (RW - 16) / 3
+    for i, (n, lbl) in enumerate(stats):
+        x = L + i * (sw + 8)
+        body += (f'  <rect x="{x:.0f}" y="318" width="{sw:.0f}" height="48" rx="8" fill="#0d0d10" stroke="{INK}" stroke-opacity=".06"/>\n'
+                 f'  <text class="m" x="{x + 11:.0f}" y="342" font-size="17" fill="{BRASS}">{n}</text>\n'
+                 f'  <text class="m" x="{x + 11:.0f}" y="358" font-size="9.5" fill="{INK3}">{lbl}</text>\n')
 
-    # ---- right: the tool log, typed in step with the states
-    R0, R1 = WW - 376, WW - 30
-    body += f'  <text class="m" x="{R0}" y="84" font-size="10" letter-spacing="2" fill="{INK3}">TOOLS</text>\n'
+    # ---- bottom: the tool log, typed in step with the states
+    R0, R1 = 44, SQ - 44
+    body += f'  <text class="m" x="30" y="408" font-size="10" letter-spacing="2" fill="{INK3}">TOOLS</text>\n'
     log = [("open_app brave --incognito", "✓", .06), ("get_weather pune", "31°C, clear", .30),
            ("system_status disk", "ok", .38), ("close_app chrome", "held: asks first", .64), ("user said yes", "closed ✓", .86)]
-    body += f"  <rect x='{R0 - 12}' y='96' width='{R1 - R0 + 24}' height='{len(log) * 26 + 12}' rx='10' fill='#0d0d10' stroke='{INK}' stroke-opacity='.06'/>\n"
-    for i, (cmd, val, at) in enumerate(log):
-        y = 118 + i * 26
+    body += f"  <rect x='30' y='418' width='{SQ - 60}' height='{len(log) * 24 + 14}' rx='10' fill='#0d0d10' stroke='{INK}' stroke-opacity='.06'/>\n"
+    for i, (cmd, val, at_) in enumerate(log):
+        y = 440 + i * 24
         col = BRASS if val.startswith("held") else INK2
         body += (f'  <text class="m" x="{R0}" y="{y}" font-size="12" fill="{INK}"><tspan fill="{BRASS}">› </tspan>{cmd}</text>\n'
                  f'  <text class="m" x="{R1}" y="{y}" font-size="12" fill="{col}" text-anchor="end">{val}</text>\n')
         full = R1 - R0 + 8
-        e = min(at + .05, .99)
-        # cover shrinks to the right to "type" the row; resting width 0 = all rows shown
-        kt = f"0;0.02;{at:.3f};{e:.3f};1"
+        e = min(at_ + .05, .99)
+        kt = f"0;0.02;{at_:.3f};{e:.3f};1"
         body += (f'  <rect x="{R0 - 4}" y="{y - 15}" width="0" height="21" fill="#0d0d10">'
                  f'<animate attributeName="width" values="0;{full};{full};0;0" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/>'
                  f'<animate attributeName="x" values="{R0 - 4};{R0 - 4};{R0 - 4};{R0 - 4 + full};{R0 - 4 + full}" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/></rect>\n')
-    stats = [("24", "tools"), ("198", "tests"), ("CPU", "no GPU needed")]
-    for i, (n, lbl) in enumerate(stats):
-        x = R0 - 12 + i * 127
-        body += (f'  <rect x="{x}" y="252" width="116" height="48" rx="8" fill="#0d0d10" stroke="{INK}" stroke-opacity=".06"/>\n'
-                 f'  <text class="m" x="{x + 12}" y="276" font-size="17" fill="{BRASS}">{n}</text>\n'
-                 f'  <text class="m" x="{x + 12}" y="292" font-size="9.5" fill="{INK3}">{lbl}</text>\n')
-    body += f'  <text class="m" x="{WW - 30}" y="{H - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/nyx-assistant</text>\n'
+    body += f'  <text class="m" x="{SQ - 30}" y="{SQ - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/nyx-assistant</text>\n'
 
     css = (".ring { transform-box: view-box; transform-origin: ORIGIN; }"
            " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
@@ -465,13 +463,138 @@ def build_nyx():
            " @keyframes breathe { 50% { transform: translateY(-3px); } }"
            " .sway { transform-box: view-box; transform-origin: 0 430px; animation: sway 7s ease-in-out infinite; }"
            " @keyframes sway { 0%, 100% { transform: rotate(-.9deg); } 50% { transform: rotate(.9deg); } }"
-           " .allow { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .7; } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
-    write("lab-nyx.svg", card("NYX · VOICE ASSISTANT", "she asks before anything risky.",
-                              "my own VRoid design, traced to vector",
-                              body, css, W=WW))
+           " .allow { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .7; } }").replace("ORIGIN", f"{CX}px {CY}px")
+    write("lab-nyx.svg", card("NYX · VOICE ASSISTANT", "asks before anything risky.",
+                              "my own VRoid design, traced to vector", body, css, W=SQ, H=SQ))
+
+
+def build_iot():
+    """IoT Visualized, square: real renders of the site's own 3D models
+    (rendered by iot_frames.py), each board turning on a brass stage, then
+    swiping off as the next slides in. Under it, the board's name, specs and
+    the mistake people make with it, a pager, and the project's numbers."""
+    import json
+    FR = os.path.join(ROOT, "assets", "iot-frames")
+    boards = [
+        ("esp32-devkitc", "ESP32-DevKitC V4", "38 pins · 3.3 V logic · Wi-Fi + Bluetooth", "GPIO12 pulled high at boot: it won't start"),
+        ("arduino-uno-r3", "Arduino UNO R3", "32 pins · 5 V logic · ATmega328P", "D0 and D1 are the USB serial line"),
+        ("raspberry-pi-pico", "Raspberry Pi Pico", "40 pins · 3.3 V logic · RP2040", "only GP26 to GP28 can read analog"),
+        ("hc-sr04", "HC-SR04", "4 pins · 5 V · 40 kHz sonar", "5 V ECHO into an ESP32 fails the checker"),
+    ]
+    NF = 9                       # frames per board, a 48 degree swing
+    S = 3.6                      # seconds per board
+    T = S * len(boards)
+    SW = .55                     # swipe duration
+    DX = 300                     # swipe distance
+    STEP = .05
+    N = int(round(T / STEP))
+    CX, CY = SQ / 2, 222
+    IW, IH = 400, 300
+
+    def b64(path):
+        return base64.b64encode(io.open(path, "rb").read()).decode()
+
+    def ease(u):
+        return smooth(min(max(u, 0.0), 1.0))
+
+    def slot_xy(i, tt):
+        """x offset and opacity of board i at time tt: slides in at i*S, out at (i+1)*S."""
+        t0 = i * S
+        d = (tt - t0) % T
+        if d < SW:                               # sliding in from the right
+            u = ease(d / SW)
+            return DX * (1 - u), u
+        if d < S:                                # on stage
+            return 0.0, 1.0
+        if d < S + SW:                           # sliding out to the left
+            u = ease((d - S) / SW)
+            return -DX * u, 1 - u
+        return DX, 0.0                           # waiting off stage
+
+    back = (f'<radialGradient id="iglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{BRASS}" stop-opacity=".15"/>'
+            f'<stop offset="1" stop-color="{BRASS}" stop-opacity="0"/></radialGradient>'
+            f'<pattern id="pcb" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r=".9" fill="{BRASS}" opacity=".16"/></pattern>'
+            f'<linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="{BG}"/><stop offset=".18" stop-color="{BG}" stop-opacity="0"/>'
+            f'<stop offset=".82" stop-color="{BG}" stop-opacity="0"/><stop offset="1" stop-color="{BG}"/></linearGradient>'
+            f'<clipPath id="stage"><rect x="30" y="60" width="{SQ - 60}" height="430"/></clipPath>')
+    body = f'<defs>{back}</defs>\n'
+    body += f'  <rect x="30" y="60" width="{SQ - 60}" height="330" fill="url(#pcb)"/>\n'
+    body += f'  <ellipse cx="{CX}" cy="{CY + 20}" rx="230" ry="170" fill="url(#iglow)"/>\n'
+    body += (f'  <circle class="ring a" cx="{CX}" cy="{CY}" r="150" fill="none" stroke="{BRASS}" stroke-opacity=".3" stroke-width="1.1" stroke-dasharray="2 9 40 9 120 14"/>\n'
+             f'  <circle class="ring b" cx="{CX}" cy="{CY}" r="172" fill="none" stroke="{BRASS}" stroke-opacity=".16" stroke-dasharray="1 6"/>\n'
+             f'  <ellipse cx="{CX}" cy="{CY + 128}" rx="170" ry="22" fill="none" stroke="{BRASS}" stroke-opacity=".35"/>\n'
+             f'  <ellipse cx="{CX}" cy="{CY + 128}" rx="120" ry="14" fill="{BRASS}" fill-opacity=".05"/>\n')
+
+    # frame crossfade inside a board: position swings 0..NF-1..0 once per slot
+    def frame_ops(k):
+        vals = []
+        for n in range(int(round(S / STEP)) + 1):
+            u = (n * STEP) / S
+            pos = (NF - 1) * (1 - abs(1 - 2 * u))           # triangle wave 0 -> 8 -> 0
+            vals.append("1" if k == int(round(pos)) else "0")       # crisp swaps: no ghosting
+        return ";".join(vals)
+
+    stage = ""
+    info = ""
+    for i, (bid, name, spec, gotcha) in enumerate(boards):
+        xs, ops = [], []
+        for n in range(N + 1):
+            x, o = slot_xy(i, n * STEP)
+            xs.append(f"{x:.1f} 0")
+            ops.append(f"{o:.2f}")
+        still_o = "1" if i == 0 else "0"
+        move = (f'<animateTransform attributeName="transform" type="translate" values="{";".join(xs)}" dur="{T}s" repeatCount="indefinite"/>'
+                f'<animate attributeName="opacity" values="{";".join(ops)}" dur="{T}s" repeatCount="indefinite"/>')
+        imgs = ""
+        for k in range(NF):
+            still = "1" if k == NF // 2 else "0"
+            imgs += (f'<image x="{CX - IW / 2:.0f}" y="{CY - IH / 2 - 8:.0f}" width="{IW}" height="{IH}" opacity="{still}" '
+                     f'href="data:image/webp;base64,{b64(os.path.join(FR, f"{bid}_{k}.webp"))}">'
+                     f'<animate attributeName="opacity" values="{frame_ops(k)}" dur="{S}s" calcMode="discrete" repeatCount="indefinite"/></image>')
+        stage += f'  <g opacity="{still_o}">{move}{imgs}</g>\n'
+        info += (f'  <g opacity="{still_o}">{move}'
+                 f'<text class="t" x="{CX}" y="404" font-size="27" fill="{BRASS}" text-anchor="middle">{name}</text>'
+                 f'<text class="m" x="{CX}" y="428" font-size="11" letter-spacing=".5" fill="{INK2}" text-anchor="middle">{spec}</text>'
+                 f'<text class="m" x="{CX}" y="452" font-size="11" fill="{INK}" text-anchor="middle"><tspan fill="#d98b4f">!  </tspan>{gotcha}</text></g>\n')
+    body += f'  <g clip-path="url(#stage)">\n{stage}{info}  </g>\n'
+    body += f'  <rect x="30" y="60" width="{SQ - 60}" height="410" fill="url(#fade)"/>\n'
+    # sweep line across the stage, like a scanner reading pins
+    body += (f'  <rect x="{CX - 150}" y="90" width="300" height="1.2" fill="{BRASS}" opacity=".0">'
+             f'<animate attributeName="y" values="90;350;90" dur="{S}s" repeatCount="indefinite"/>'
+             f'<animate attributeName="opacity" values="0;.45;0" dur="{S}s" repeatCount="indefinite"/></rect>\n')
+
+    # pager: the active board's dot stretches into a brass pill
+    for i in range(len(boards)):
+        x0 = CX - 42 + i * 26
+        wv, xv, ov = [], [], []
+        for n in range(N + 1):
+            tt = n * STEP
+            on = 1.0 if (tt - i * S) % T < S else 0.0
+            wv.append("22" if on else "7")
+            xv.append(f"{x0 - 7.5:.1f}" if on else f"{x0:.1f}")
+            ov.append("1" if on else ".35")
+        body += (f'  <rect x="{x0 - 7.5 if i == 0 else x0:.1f}" y="474" width="{22 if i == 0 else 7}" height="7" rx="3.5" fill="{BRASS}" opacity="{1 if i == 0 else .35}">'
+                 f'<animate attributeName="width" values="{";".join(wv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+                 f'<animate attributeName="x" values="{";".join(xv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
+                 f'<animate attributeName="opacity" values="{";".join(ov)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>\n')
+
+    stats = [("25", "parts"), ("223", "pins explained"), ("55", "wires checked"), ("54", "sources cited")]
+    bw = (SQ - 60 - 3 * 8) / 4
+    for i, (n, lbl) in enumerate(stats):
+        x = 30 + i * (bw + 8)
+        body += (f'  <rect x="{x:.0f}" y="500" width="{bw:.0f}" height="50" rx="8" fill="#0d0d10" stroke="{INK}" stroke-opacity=".06"/>\n'
+                 f'  <text class="m" x="{x + 12:.0f}" y="524" font-size="17" fill="{BRASS}">{n}</text>\n'
+                 f'  <text class="m" x="{x + 12:.0f}" y="540" font-size="9.5" fill="{INK3}">{lbl}</text>\n')
+    body += f'  <text class="m" x="{SQ - 30}" y="{SQ - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/iot-visualized</text>\n'
+    css = (".ring { transform-box: view-box; transform-origin: ORIGIN; }"
+           " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
+           " @keyframes spin { to { transform: rotate(360deg); } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
+    write("lab-iot.svg", card("IOT VISUALIZED · 25 PARTS", "every pin, in 3D.",
+                              "models built in Blender from datasheets", body, css, W=SQ, H=SQ))
 
 if __name__ == "__main__":
     build_nyx()
+    build_iot()
     build_robot()
     build_findings()
     build_signal()
