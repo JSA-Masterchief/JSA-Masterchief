@@ -336,9 +336,9 @@ def build_beat():
 # ================================================================== nyx
 def build_nyx():
     """Nyx at work: the avatar (my VRoid design, traced to vector by
-    trace_nyx.py) between her state, her voice and her tool log. One 12 s
-    cycle: listening, processing, speaking, then a risky request held at the
-    safety gate until the user says yes."""
+    trace_nyx.py in seven poses) between her state, her voice and her tool
+    log. One 12 s cycle: listening, processing, speaking, then a risky request
+    held at the safety gate until the user says yes, and a wave."""
     import json
     WW = 1206
     t = json.load(io.open(os.path.join(ROOT, "assets", "nyx-trace.json"), encoding="utf-8"))
@@ -364,26 +364,47 @@ def build_nyx():
         body += (f'  <circle cx="{x:.0f}" cy="{y0:.0f}" r="{rng.uniform(.7, 1.5):.1f}" fill="{BRASS}" opacity="{rng.uniform(.25, .6):.2f}">'
                  f'<animate attributeName="cy" values="{y0:.0f};{y0 - 60:.0f}" dur="{dur:.1f}s" repeatCount="indefinite"/></circle>\n')
 
-    # ---- the figure
-    regions = "".join(f'<path d="{r["d"]}" fill="{r["fill"]}" fill-rule="evenodd" stroke="{BRASS}" stroke-opacity=".16" stroke-width=".5"/>'
-                      for r in t["regions"])
-    fig = (f'<path d="{t["silhouette"]}" fill="#0c0c0e"/>{regions}'
-           f'<path d="{t["lines"]}" fill="none" stroke="{BRASS}" stroke-opacity=".3" stroke-width=".45"/>'
-           f'<path d="{t["silhouette"]}" fill="none" stroke="{BRASS}" stroke-width="1.1"/>'
-           f'<path d="{t["silhouette"]}" pathLength="1000" fill="none" stroke="#f3d79a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="26 974" opacity=".9">'
-           f'<animate attributeName="stroke-dashoffset" values="0;-1000" dur="7s" repeatCount="indefinite"/></path>')
-    body += f'  <g transform="translate({CX} 24) scale(.9)"><g class="breathe">{fig}</g></g>\n'
+    # ---- the figure: traced poses, each shown while its state is live.
+    # Speaking flips between two mouth/hand frames, the wave between two arm
+    # frames. Opacities are sampled every 50 ms and interpolated, so each
+    # change is a short dissolve rather than a hard cut.
+    F = t["frames"]
+    timeline = [("listen", 0, .25), ("hands", .25, .42)]
+    timeline += [("speakA" if i % 2 == 0 else "speakB", .42 + i * .025, .42 + (i + 1) * .025) for i in range(8)]
+    timeline += [("present", .62, .86)]
+    timeline += [("waveA" if i % 2 == 0 else "waveB", .86 + i * .035, .86 + (i + 1) * .035) for i in range(4)]
+    STEPS = int(T / .05)
+    def at(u):
+        for name, a0, b0 in timeline:
+            if a0 <= u < b0:
+                return name
+        return timeline[-1][0]
+    frames_svg = ""
+    for name, fr in F.items():
+        vals = ["1" if at(k / STEPS) == name else "0" for k in range(STEPS)]
+        vals.append(vals[0])
+        still = "1" if name == "present" else "0"     # animation off: the gate, mid-question
+        regions = "".join(f'<path d="{r["d"]}" fill="{r["fill"]}" fill-rule="evenodd" stroke="{BRASS}" stroke-opacity=".16" stroke-width=".5"/>'
+                          for r in fr["regions"])
+        frames_svg += (f'<g opacity="{still}"><animate attributeName="opacity" values="{";".join(vals)}" dur="{T}s" repeatCount="indefinite"/>'
+                       f'<path d="{fr["silhouette"]}" fill="#0c0c0e"/>{regions}'
+                       f'<path d="{fr["lines"]}" fill="none" stroke="{BRASS}" stroke-opacity=".3" stroke-width=".45"/>'
+                       f'<path d="{fr["silhouette"]}" fill="none" stroke="{BRASS}" stroke-width="1.1"/>'
+                       f'<path d="{fr["silhouette"]}" pathLength="1000" fill="none" stroke="#f3d79a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="26 974" opacity=".9">'
+                       f'<animate attributeName="stroke-dashoffset" values="0;-1000" dur="7s" repeatCount="indefinite"/></path></g>')
+    body += f'  <g transform="translate({CX} 24) scale(.9)"><g class="sway"><g class="breathe">{frames_svg}</g></g></g>\n'
     body += (f'  <rect x="{CX - 150}" y="40" width="300" height="1.4" fill="url(#scan)" opacity=".5">'
              f'<animate attributeName="y" values="40;330;40" dur="9s" repeatCount="indefinite"/></rect>\n')
 
     # ---- left: state, voice, the held request
     L = 30
-    states = [("LISTENING", 0, .25), ("PROCESSING", .25, .42), ("SPEAKING", .42, .62), ("AWAITING YES", .62, 1)]
+    states = [("LISTENING", 0, .25), ("PROCESSING", .25, .42), ("SPEAKING", .42, .62), ("AWAITING YES", .62, .86), ("DONE", .86, 1)]
     body += f'  <text class="m" x="{L}" y="84" font-size="10" letter-spacing="2" fill="{INK3}">STATE</text>\n'
     for i, (name, a, b) in enumerate(states):
         # still frame (animation off) shows the last state, the interesting one
-        vals = ";".join(["1" if a <= k / 100 < b else "0" for k in range(101)][:-1] + ["1" if b == 1 else "0"])
-        body += (f'  <text class="m" x="{L}" y="110" font-size="17" letter-spacing="1.5" fill="{BRASS}" opacity="{1 if b == 1 else 0}">{name}'
+        vals = ";".join(["1" if a <= k / 100 < b else "0" for k in range(100)] + ["1" if a == 0 else "0"])
+        still = 1 if name == "AWAITING YES" else 0
+        body += (f'  <text class="m" x="{L}" y="110" font-size="17" letter-spacing="1.5" fill="{BRASS}" opacity="{still}">{name}'
                  f'<animate attributeName="opacity" values="{vals}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></text>\n')
     # voice: bars live while listening and speaking, flat otherwise
     for i in range(28):
@@ -441,7 +462,9 @@ def build_nyx():
            " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
            " @keyframes spin { to { transform: rotate(360deg); } }"
            " .breathe { animation: breathe 4.5s ease-in-out infinite; }"
-           " @keyframes breathe { 50% { transform: translateY(-1.8px); } }"
+           " @keyframes breathe { 50% { transform: translateY(-3px); } }"
+           " .sway { transform-box: view-box; transform-origin: 0 430px; animation: sway 7s ease-in-out infinite; }"
+           " @keyframes sway { 0%, 100% { transform: rotate(-.9deg); } 50% { transform: rotate(.9deg); } }"
            " .allow { animation: pulse 1.6s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .7; } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
     write("lab-nyx.svg", card("NYX · VOICE ASSISTANT", "she asks before anything risky.",
                               "my own VRoid design, traced to vector",
