@@ -25,6 +25,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 
 | | |
 |---|---|
+| [**Nyx**](https://jsa-masterchief.github.io/nyx-assistant/) · [source](https://github.com/JSA-Masterchief/nyx-assistant) | A desktop voice assistant with a 3D avatar: a local LLM driving 24 tools behind a safety gate that asks before anything risky. Any model via API key, 198 tests. |
 | [**rag-abstain**](https://github.com/JSA-Masterchief/rag-abstain) | A RAG abstention benchmark, and an access-governed, injection-contained QA service with 70 tests. |
 | [**bearing-shift**](https://github.com/JSA-Masterchief/bearing-shift) | Bearing-fault diagnosis under domain shift, deployed with ONNX at 1.8 ms per window. |
 | [**ab-guard**](https://github.com/JSA-Masterchief/ab-guard) | How often A/B-test analysis lies, measured by simulating tests where the true effect is zero. |
@@ -34,7 +35,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 
 ### Toolkit
 
-<img src="https://skillicons.dev/icons?i=python,pytorch,sklearn,fastapi,docker,githubactions,sqlite,linux,bash,cpp,c,js,git,qt,raspberrypi,arduino,cloudflare&perline=9&theme=dark" alt="Python, PyTorch, scikit-learn, FastAPI, Docker, GitHub Actions, SQLite, Linux, Bash, C++, C, JavaScript, Git, Qt, Raspberry Pi, Arduino, Cloudflare">
+<img src="https://skillicons.dev/icons?i=python,pytorch,sklearn,fastapi,docker,githubactions,sqlite,linux,bash,cpp,c,js,electron,threejs,git,qt,raspberrypi,arduino,cloudflare&perline=10&theme=dark" alt="Python, PyTorch, scikit-learn, FastAPI, Docker, GitHub Actions, SQLite, Linux, Bash, C++, C, JavaScript, Electron, three.js, Git, Qt, Raspberry Pi, Arduino, Cloudflare">
 
 ### At a glance
 
