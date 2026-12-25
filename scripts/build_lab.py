@@ -580,7 +580,7 @@ def build_iot():
                  f'<animate attributeName="x" values="{";".join(xv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
                  f'<animate attributeName="opacity" values="{";".join(ov)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>\n')
 
-    stats = [("759", "parts"), ("7,932", "pins explained"), ("4,076", "wires checked"), ("1,472", "sources cited")]
+    stats = [("1,106", "parts"), ("12,654", "pins explained"), ("6,669", "wires checked"), ("2,257", "sources cited")]
     bw = (SQ - 60 - 3 * 8) / 4
     for i, (n, lbl) in enumerate(stats):
         x = 30 + i * (bw + 8)
@@ -591,7 +591,7 @@ def build_iot():
     css = (".ring { transform-box: view-box; transform-origin: ORIGIN; }"
            " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
            " @keyframes spin { to { transform: rotate(360deg); } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
-    write("lab-iot.svg", card("IOT VISUALIZED · 759 PARTS", "every pin, in 3D.",
+    write("lab-iot.svg", card("IOT VISUALIZED · 1,106 PARTS", "every pin, in 3D.",
                               "models built in Blender from datasheets", body, css, W=SQ, H=SQ))
 
 def swipe_tracks(n_slots, S, SW=.55, DX=300, STEP=.05):
