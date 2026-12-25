@@ -26,7 +26,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 </p>
 <p align="center">
   <a href="https://jsa-masterchief.github.io/vectr/"><img src="assets/lab-vectr.svg" width="49%" alt="vectr, my flight tracker: a radar map of Indian airspace with planes flying between real airports, and the boarding-pass number AI865 resolved to its ADS-B callsign AIC865 and followed from Mumbai to Delhi with live-style telemetry."></a>
-  <a href="https://jsa-masterchief.github.io/DSA-Visualized/"><img src="assets/lab-dsa.svg" width="49%" alt="DSA Visualized: bubble sort, an inorder traversal and a binary search swipe past, each with its C++ line; 242 problems across 24 topics, every frame printed by the C++ itself."></a>
+  <a href="https://jsa-masterchief.github.io/DSA-Visualized/"><img src="assets/lab-dsa.svg" width="49%" alt="DSA Visualized: bubble sort, an inorder traversal and a binary search swipe past, each with its line of code; 101 concepts across 13 modules, each animated step by step."></a>
 </p>
 
 ### Selected work
@@ -39,7 +39,7 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 | [**bearing-shift**](https://github.com/JSA-Masterchief/bearing-shift) | Bearing-fault diagnosis under domain shift, deployed with ONNX at 1.8 ms per window. |
 | [**ab-guard**](https://github.com/JSA-Masterchief/ab-guard) | How often A/B-test analysis lies, measured by simulating tests where the true effect is zero. |
 | [**ytdlp-gui**](https://github.com/JSA-Masterchief/ytdlp-gui) | A shipped desktop app: 6,400 lines, 528 tests, a self-updater that verifies against PyPI's SHA-256. |
-| [**DSA-Visualized**](https://jsa-masterchief.github.io/DSA-Visualized/) · [source](https://github.com/JSA-Masterchief/DSA-Visualized) | 242 algorithm problems, every animation frame printed by the C++ solution itself. |
+| [**DSA-Visualized**](https://jsa-masterchief.github.io/DSA-Visualized/) · [source](https://github.com/JSA-Masterchief/DSA-Visualized) | A complete DSA course: 101 concepts in 13 modules, each an interactive animation with your own inputs and the running line of C++, Python or JS highlighted. |
 | [**vectr**](https://jsa-masterchief.github.io/vectr/) · [source](https://github.com/JSA-Masterchief/vectr) | A real-time flight tracker on live ADS-B data. |
 
 ### Toolkit
