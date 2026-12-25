@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the animated "In motion" cards for the profile README.
 
-    assets/lab-robot.svg     a quadruped robot trotting, legs solved with IK
-    assets/lab-findings.svg  a terminal that types out the findings
-    assets/lab-signal.svg    an oscilloscope trace and its spectrum
-    assets/lab-beat.svg      a live Teentaal cycle
+    assets/lab-robot.svg     a quadruped robot trotting, legs solved with IK (square, lab_squares.py)
+    assets/lab-findings.svg  five findings, one animated chart per slide (square, lab_squares.py)
+    assets/lab-signal.svg    trace, spectrum and the ONNX pipeline (square, lab_squares.py)
+    assets/lab-beat.svg      a live Teentaal cycle with its theka strip (square, lab_squares.py)
     assets/lab-nyx.svg       Nyx, my voice assistant, at work (square)
     assets/lab-iot.svg       IoT Visualized: boards turning and swiping past (square)
     assets/lab-vectr.svg     vectr: live flights over a radar map (square)
@@ -580,7 +580,7 @@ def build_iot():
                  f'<animate attributeName="x" values="{";".join(xv)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/>'
                  f'<animate attributeName="opacity" values="{";".join(ov)}" dur="{T}s" calcMode="discrete" repeatCount="indefinite"/></rect>\n')
 
-    stats = [("1,106", "parts"), ("12,654", "pins explained"), ("6,669", "wires checked"), ("2,257", "sources cited")]
+    stats = [("1,148", "parts"), ("13,264", "pins explained"), ("6,894", "wires checked"), ("2,445", "sources cited")]
     bw = (SQ - 60 - 3 * 8) / 4
     for i, (n, lbl) in enumerate(stats):
         x = 30 + i * (bw + 8)
@@ -591,7 +591,7 @@ def build_iot():
     css = (".ring { transform-box: view-box; transform-origin: ORIGIN; }"
            " .ring.a { animation: spin 40s linear infinite; } .ring.b { animation: spin 70s linear infinite reverse; }"
            " @keyframes spin { to { transform: rotate(360deg); } }").replace("ORIGIN", f"{CX:.0f}px {CY}px")
-    write("lab-iot.svg", card("IOT VISUALIZED · 1,106 PARTS", "every pin, in 3D.",
+    write("lab-iot.svg", card("IOT VISUALIZED · 1,148 PARTS", "every pin, in 3D.",
                               "models built in Blender from datasheets", body, css, W=SQ, H=SQ))
 
 def swipe_tracks(n_slots, S, SW=.55, DX=300, STEP=.05):
@@ -951,18 +951,22 @@ def build_dsa():
     body += f'  <rect x="30" y="60" width="{SQ - 60}" height="400" fill="url(#dfade)"/>\n'
     body += f'  <text class="m" x="{SQ - 44}" y="92" font-size="9.5" fill="{INK3}" text-anchor="end">frames from <tspan fill="{BRASS}">steps.json</tspan></text>\n'
     body += pager(3, S, T, SQ / 2, 468)
-    body += stat_row([("242", "problems"), ("24", "topics"), ("C++17", "real solutions"), ("0", "JS re-implementations")])
+    body += stat_row([("218", "concepts"), ("14", "modules"), ("3", "code languages"), ("CI", "every answer tested")])
     body += f'  <text class="m" x="{SQ - 30}" y="{SQ - 22}" font-size="10.5" letter-spacing=".6" fill="{BRASS}" text-anchor="end">github.com/JSA-Masterchief/DSA-Visualized</text>\n'
-    write("lab-dsa.svg", card("DSA VISUALIZED · 242 PROBLEMS", "the C++ draws it.",
-                              "the page only replays the trace", body, "", W=SQ, H=SQ))
+    write("lab-dsa.svg", card("DSA VISUALIZED · 218 CONCEPTS", "watch it think.",
+                              "a complete course · every concept animated", body, "", W=SQ, H=SQ))
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import lab_squares
+    lab_squares.install(globals())
     build_nyx()
     build_iot()
     build_vectr()
     build_dsa()
-    build_robot()
-    build_findings()
-    build_signal()
-    build_beat()
+    lab_squares.build_robot_sq()
+    lab_squares.build_findings_sq()
+    lab_squares.build_signal_sq()
+    lab_squares.build_beat_sq()

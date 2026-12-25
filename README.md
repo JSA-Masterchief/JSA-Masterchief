@@ -13,20 +13,20 @@ Final-year Computer Engineering student (CGPA 9.42) who builds AI-enabled softwa
 ### In motion
 
 <p align="center">
-  <img src="assets/lab-robot.svg" width="49%" alt="A quadruped robot trotting with its LIDAR scanning ahead, every leg solved with inverse kinematics. Illustration; my reinforcement-learning work trained PPO policies across 1,024 parallel environments in Isaac Lab.">
-  <img src="assets/lab-findings.svg" width="49%" alt="Findings: abstention fell from 14% to 4% with retrieval; 1-NN scored 100% on the standard CWRU protocol, exposing leakage; one poisoned document hijacked about 70% of requests; a camera-only policy rose from 39% to 76% after a bug fix; an RL reward paid more for idling than finishing.">
-</p>
-<p align="center">
-  <img src="assets/lab-signal.svg" width="49%" alt="An oscilloscope trace of a simulated bearing fault and its spectrum.">
-  <img src="assets/lab-beat.svg" width="49%" alt="A Teentaal cycle: sixteen beats, struck in turn.">
-</p>
-<p align="center">
   <a href="https://jsa-masterchief.github.io/nyx-assistant/"><img src="assets/lab-nyx.svg" width="49%" alt="Nyx, my voice assistant: my VRoid character traced in black and brass, with her live state, voice and tool log, holding a risky request until the user says yes."></a>
   <a href="https://jsa-masterchief.github.io/iot-visualized/"><img src="assets/lab-iot.svg" width="49%" alt="IoT Visualized: 3D models of an ESP32, Arduino Uno, Raspberry Pi Pico and HC-SR04 turning on a brass stage and swiping past, each with its classic wiring mistake; 1,148 parts, 13,264 pins explained, 6,894 wires checked."></a>
 </p>
 <p align="center">
   <a href="https://jsa-masterchief.github.io/vectr/"><img src="assets/lab-vectr.svg" width="49%" alt="vectr, my flight tracker: a radar map of Indian airspace with planes flying between real airports, and the boarding-pass number AI865 resolved to its ADS-B callsign AIC865 and followed from Mumbai to Delhi with live-style telemetry."></a>
   <a href="https://jsa-masterchief.github.io/DSA-Visualized/"><img src="assets/lab-dsa.svg" width="49%" alt="DSA Visualized: bubble sort, an inorder traversal and a binary search swipe past, each with its line of code; 218 concepts across 14 modules, each animated step by step."></a>
+</p>
+<p align="center">
+  <img src="assets/lab-robot.svg" width="49%" alt="A quadruped robot trotting over scrolling terrain, every leg solved with inverse kinematics, with live thigh-angle telemetry. Illustration; my reinforcement-learning work trained policies with PPO over 1,024 parallel environments.">
+  <img src="assets/lab-findings.svg" width="49%" alt="Five findings, one per slide, each charted: abstention fell from 14% to 4% with retrieval; a 1-NN baseline scored 100% on the standard CWRU protocol, exposing leakage; one poisoned document hijacked about 70% of requests; a bug fix took a camera-only policy from 39% to 76%; the reward paid more for idling than finishing.">
+</p>
+<p align="center">
+  <img src="assets/lab-signal.svg" width="49%" alt="A simulated bearing-fault vibration trace, its real spectrum with the fault rate and harmonics marked, and the pipeline from window to ONNX model (1.8 ms) to an outer-race verdict.">
+  <img src="assets/lab-beat.svg" width="49%" alt="A Teentaal cycle: sixteen beats struck in turn with a ripple on each stroke, the four vibhags marked, and the theka lighting up step by step.">
 </p>
 
 ### Selected work
